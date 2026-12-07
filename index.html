@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071b17">
+<title>ALMATY MOVE AI — Транспорт будущего</title>
+<style>
+:root{--bg:#071b17;--panel:#102923;--panel2:#17382e;--green:#65e6a1;--text:#f2fff7;--muted:#a2b9ad;--line:#29483b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#071b17ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 5%;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:19px;font-weight:900;color:var(--green);letter-spacing:.4px}nav{display:flex;gap:15px;overflow-x:auto}nav a,footer a{color:#d2e8da;text-decoration:none;font-size:13px;white-space:nowrap}nav a:hover,footer a:hover{color:var(--green)}
+.hero{padding:68px 6%;background:radial-gradient(ellipse at 82% 20%,#1a5940,transparent 58%)}.tag{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:bold}
+h1{font-size:clamp(40px,9vw,76px);line-height:1.03;margin:18px 0}h1 span{color:var(--green)}h2{font-size:clamp(25px,5vw,34px);margin:10px 0}p{color:var(--muted);line-height:1.7}
+.hero p,.intro{max-width:680px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:23px}
+.btn{display:inline-block;padding:13px 18px;border-radius:11px;background:var(--green);color:#062016;text-decoration:none;font-weight:bold;border:0;cursor:pointer}.btn.secondary{background:var(--panel2);color:white;border:1px solid #345647}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:32px;max-width:700px}.stat{background:#123126;border:1px solid var(--line);padding:15px;border-radius:13px}.stat strong{display:block;color:var(--green);font-size:22px}.stat small{color:var(--muted)}
+section{padding:45px 6%;scroll-margin-top:80px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:20px}.card h3{color:var(--green);margin:10px 0}.card p{font-size:14px}.emoji{font-size:29px}
+.route{margin-top:20px}.stop{display:flex;gap:15px;align-items:center;min-height:54px}.dot{width:15px;height:15px;border:4px solid var(--green);border-radius:50%;flex-shrink:0;position:relative}.stop:not(:last-child) .dot:after{content:"";position:absolute;top:10px;left:1px;width:4px;height:44px;background:#347b56}
+.proposal{border-left:3px solid var(--green);padding-left:15px;margin:20px 0}.proposal h3{margin:0}
+.map{background:#0b241d;border:1px solid var(--line);border-radius:17px;padding:15px;overflow:auto}.map svg{width:100%;min-width:280px}.note{font-size:12px;color:var(--muted)}
+.chat{background:var(--panel);border:1px solid #315342;border-radius:18px;overflow:hidden}.chathead{padding:17px;background:#14382a;color:var(--green);font-weight:bold}.messages{height:310px;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:12px}.msg{max-width:90%;padding:12px 14px;border-radius:13px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#1c3b30;align-self:flex-start}.user{background:#286846;align-self:flex-end}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.chatform input{min-width:0;flex:1;background:#071b17;border:1px solid #345647;color:white;padding:13px;border-radius:10px;font-size:15px}.chatform button{background:var(--green);border:0;border-radius:10px;padding:0 18px;font-weight:bold}
+footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.9}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}nav{width:100%;padding-bottom:3px}.grid{grid-template-columns:1fr}.hero{padding-top:45px}.stats{grid-template-columns:1fr 1fr}section{padding-top:35px;padding-bottom:35px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ALMATY MOVE AI</div>
+  <nav aria-label="Главное меню">
+    <a href="#home">Главная</a><a href="#lrt">LRT</a><a href="#metro">Метро</a>
+    <a href="#traffic">Пробки</a><a href="#map">Карта</a><a href="#ai">AI</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="tag">SMART CITY · ALMATY · 2026</div>
+  <h1>ДВИЖЕНИЕ<br>БЕЗ <span>ПРОБОК.</span></h1>
+  <p>ALMATY MOVE AI — проект о транспортном будущем Алматы. Изучаем строительство LRT, развитие метро и решения, которые помогут городу двигаться удобнее.</p>
+  <div class="actions"><a class="btn" href="#lrt">Изучить LRT →</a><a class="btn secondary" href="#ai">Спросить AI</a></div>
+  <div class="stats">
+    <div class="stat"><strong>LRT</strong><small>Лёгкорельсовый транспорт</small></div>
+    <div class="stat"><strong>METRO</strong><small>Развитие метрополитена</small></div>
+    <div class="stat"><strong>AI</strong><small>Умные решения</small></div>
+  </div>
+</section>
+
+<section id="lrt">
+  <div class="tag">01 / LIGHT RAIL TRANSIT</div><h2>Что происходит с LRT?</h2>
+  <p class="intro">Строительство новой транспортной системы может временно усложнять движение. После запуска LRT у жителей появится ещё один вариант общественного транспорта.</p>
+  <div class="grid">
+    <article class="card"><div class="emoji">🚝</div><h3>Что такое LRT?</h3><p>Лёгкорельсовый транспорт — городской рельсовый транспорт, который движется по специально оборудованной линии.</p></article>
+    <article class="card"><div class="emoji">🏗️</div><h3>Проблема строительства</h3><p>Работы могут занимать часть дорожного пространства, создавать ограничения и увеличивать время поездок.</p></article>
+    <article class="card"><div class="emoji">🌱</div><h3>Ожидаемая польза</h3><p>Дополнительный общественный транспорт, удобные пересадки и возможность снизить зависимость от личных автомобилей.</p></article>
+    <article class="card"><div class="emoji">💡</div><h3>Наше предложение</h3><p>Организовать временные объезды, поддерживать автобусные маршруты и заранее сообщать о перекрытиях.</p></article>
+  </div>
+  <article class="card" style="margin-top:15px">
+    <h3>Условная схема направления LRT</h3><p>Это схема для объяснения идеи, а не точная карта расположения станций.</p>
+    <div class="route">
+      <div class="stop"><i class="dot"></i><div>Индустриальная зона</div></div><div class="stop"><i class="dot"></i><div>Момышулы</div></div>
+      <div class="stop"><i class="dot"></i><div>Толе би</div></div><div class="stop"><i class="dot"></i><div>Абылай хана</div></div>
+      <div class="stop"><i class="dot"></i><div>Алматы-2</div></div><div class="stop"><i class="dot"></i><div>Райымбек батыр</div></div>
+    </div>
+  </article>
+</section>
+
+<section id="metro">
+  <div class="tag">02 / ALMATY METRO</div><h2>Метро — важная часть будущего города</h2>
+  <p class="intro">Метрополитен помогает соединять районы и создавать альтернативу автомобильным поездкам. Важно развивать его вместе с автобусами и другими видами транспорта.</p>
+  <div class="grid">
+    <article class="card"><div class="emoji">🚇</div><h3>Действующее метро</h3><p>Метрополитен Алматы уже перевозит пассажиров. Его развитие — важная часть транспортной системы города.</p></article>
+    <article class="card"><div class="emoji">🚉</div><h3>Новые станции</h3><p>Среди проектов расширения — станция «Калкаман» и дальнейшее развитие линии. Сроки нужно сверять с официальными сообщениями.</p></article>
+    <article class="card"><div class="emoji">🔄</div><h3>Удобные пересадки</h3><p>Нужно объединять метро, автобусы и будущий LRT в единую понятную систему.</p></article>
+    <article class="card"><div class="emoji">🌍</div><h3>Комфортный город</h3><p>Чем удобнее общественный транспорт, тем проще выбирать его вместо личного автомобиля.</p></article>
+  </div>
+</section>
+
+<section id="traffic">
+  <div class="tag">03 / TRAFFIC SOLUTIONS</div><h2>Как уменьшить пробки во время строительства?</h2>
+  <p class="intro">Предлагаемые идеи проекта — их эффективность нужно проверять на конкретных улицах и перекрёстках.</p>
+  <article class="card">
+    <div class="proposal"><h3>01. Адаптивные светофоры</h3><p>Настраивать длительность сигналов с учётом интенсивности движения.</p></div>
+    <div class="proposal"><h3>02. Временные маршруты автобусов</h3><p>Менять схемы движения при перекрытиях и сохранять доступность остановок.</p></div>
+    <div class="proposal"><h3>03. Понятная карта перекрытий</h3><p>Заранее информировать жителей о строительных работах и объездах.</p></div>
+    <div class="proposal"><h3>04. Удобные пересадки</h3><p>Согласовывать автобусы с метро и будущим LRT.</p></div>
+    <div class="proposal"><h3>05. Перехватывающие парковки</h3><p>Создавать парковки возле транспортных узлов там, где это возможно.</p></div>
+  </article>
+</section>
+
+<section id="map">
+  <div class="tag">04 / TRANSPORT MAP</div><h2>Схема транспортных линий</h2>
+  <p class="intro">Условная схема для демонстрации идеи. Она не показывает точную географию, действующие остановки или движение транспорта в реальном времени.</p>
+  <div class="map">
+    <svg viewBox="0 0 340 280" role="img" aria-label="Условная схема LRT и метро">
+      <path d="M35 240 L95 190 L150 165 L215 95 L300 40" fill="none" stroke="#65e6a1" stroke-width="7" stroke-linecap="round"/>
+      <path d="M25 55 L100 105 L170 165 L245 215 L310 260" fill="none" stroke="#58a9ff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M150 165 L160 75 L230 35" fill="none" stroke="#ffca65" stroke-width="5" stroke-dasharray="8 7"/>
+      <g fill="#071b17" stroke="white" stroke-width="3">
+        <circle cx="35" cy="240" r="7"/><circle cx="95" cy="190" r="7"/><circle cx="150" cy="165" r="7"/><circle cx="215" cy="95" r="7"/><circle cx="300" cy="40" r="7"/>
+        <circle cx="25" cy="55" r="7"/><circle cx="100" cy="105" r="7"/><circle cx="245" cy="215" r="7"/><circle cx="310" cy="260" r="7"/>
+      </g>
+      <g fill="white" font-size="10"><text x="10" y="270">LRT</text><text x="10" y="35">METRO</text><text x="175" y="60">ПЛАН</text><text x="155" y="185">Пересадка</text></g>
+    </svg>
+    <p class="note">🟢 Условная линия LRT · 🔵 условная линия метро · 🟡 возможное направление</p>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="tag">05 / ARTIFICIAL INTELLIGENCE</div><h2>AI-помощник Алматы</h2>
+  <p class="intro">Задай вопрос о транспорте, LRT, метро или способах уменьшения пробок.</p>
+  <div class="chat">
+    <div class="chathead">✦ ALMATY AI<br><small style="color:white;font-weight:normal">Помощник по городскому транспорту</small></div>
+    <div class="messages" id="messages" aria-live="polite">
+      <div class="msg bot">Привет! Я ALMATY AI. 🚇 Могу объяснить, что такое LRT, рассказать о метро и помочь придумать решения транспортных проблем. Что тебя интересует?</div>
+    </div>
+    <form class="chatform" id="chatForm">
+      <input id="question" placeholder="Напиши свой вопрос..." aria-label="Твой вопрос" maxlength="1000" required>
+      <button type="submit" aria-label="Отправить вопрос">➤</button>
+    </form>
+  </div>
+  <p class="note">AI может ошибаться. Проверяй важную информацию по официальным источникам.</p>
+</section>
+</main>
+
+<footer>
+  <strong style="color:var(--green)">ALMATY MOVE AI</strong><br>
+  Учебный проект о транспортном будущем Алматы.<br>
+  <a href="https://www.gov.kz/memleket/entities/almaty?lang=ru" target="_blank" rel="noopener">Акимат Алматы</a> ·
+  <a href="https://metroalmaty.kz/" target="_blank" rel="noopener">Метро Алматы</a><br><br>
+  <a id="githubLink" class="btn secondary" href="https://github.com/" target="_blank" rel="noopener">💻 Исходный код на GitHub</a>
+  <p class="note">Ссылка на репозиторий пока демонстрационная. Замени её на адрес своего GitHub-проекта.</p>
+  <p>© 2026 ALMATY MOVE AI</p>
+</footer>
+
+<script>
+const form=document.getElementById("chatForm");
+const input=document.getElementById("question");
+const messages=document.getElementById("messages");
+function addMessage(text,type){
+  const el=document.createElement("div");
+  el.className="msg "+type;
+  el.textContent=text;
+  messages.appendChild(el);
+  messages.scrollTop=messages.scrollHeight;
+}
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const message=input.value.trim();
+  if(!message)return;
+  addMessage(message,"user");
+  input.value="";
+  const waiting=document.createElement("div");
+  waiting.className="msg bot";
+  waiting.textContent="ALMATY AI думает...";
+  messages.appendChild(waiting);
+  messages.scrollTop=messages.scrollHeight;
+  try{
+    const response=await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Ошибка сервера");
+    waiting.textContent=data.reply||"Пустой ответ от AI.";
+  }catch(error){
+    waiting.textContent="Не удалось подключиться к AI. Проверь публикацию на Vercel и настройку API-ключа. "+error.message;
+  }
+  messages.scrollTop=messages.scrollHeight;
+});
+</script>
+</body>
+</html>
