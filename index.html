@@ -215,254 +215,161 @@ form.addEventListener("submit",async event=>{
   messages.scrollTop=messages.scrollHeight;
 });
 </script>
-<!-- ALMATY MOVE AI — LRT 3D -->
-<section id="lrt3d">
+<!-- ALMATY MOVE AI — INTERACTIVE TRANSPORT MAP -->
+<section id="lrt3d" class="transport-map-section">
   <div class="lrt-heading">
     <div>
-      <span class="lrt-tag">ALMATY MOVE AI / 3D EXPERIENCE</span>
-      <h2>LRT Алматы</h2>
-      <p>Наземный LRT: рельсы, платформы и посадка пассажиров</p>
+      <span class="lrt-tag">ALMATY MOVE AI / TRANSPORT MAP</span>
+      <h2>Транспортная карта Алматы</h2>
+      <p>Улицы города, условный маршрут LRT и демонстрация дорожной ситуации</p>
     </div>
-    <span class="lrt-live">● 3D SIMULATION</span>
+    <span class="lrt-live">● КАРТА ГОРОДА</span>
   </div>
 
-  <div class="lrt-screen">
-    <div id="lrt-loading">Загрузка 3D-города...</div>
-    <div id="lrt-canvas"></div>
-
-    <div class="lrt-hint">↔ Вращай камеру пальцем · Приближай двумя пальцами</div>
-
-    <div class="lrt-controls">
-      <button id="lrt-play">Ⅱ Пауза</button>
-      <button id="lrt-restart">↻ Сначала</button>
-      <button id="lrt-camera">◎ Камера</button>
-    </div>
+  <div class="map-toolbar">
+    <button id="map2d" class="map-mode active" type="button">2D</button>
+    <button id="map25d" class="map-mode" type="button">2.5D</button>
+    <button id="trafficToggle" class="map-action" type="button">🚦 Пробки: вкл.</button>
+    <button id="lrtToggle" class="map-action" type="button">🚈 LRT: вкл.</button>
   </div>
 
-  <div class="lrt-info">
-    <div>
-      <small>ТРАНСПОРТ</small>
-      <strong>Электрический LRT</strong>
-    </div>
-    <div>
-      <small>РЕЖИМ</small>
-      <strong id="lrt-status">Движется</strong>
-    </div>
-    <div>
-      <small>МОДЕЛЬ</small>
-      <strong>Концептуальная 3D</strong>
-    </div>
+  <div class="city-map-frame">
+    <div id="cityTransportMap" role="application" aria-label="Интерактивная карта Алматы с условным маршрутом LRT и демонстрационными участками пробок"></div>
+    <div class="map-loading" id="mapLoading">Загружаем карту Алматы…</div>
+    <div class="map-caption">Карта улиц загружается из OpenStreetMap. Линия LRT показана схематично.</div>
   </div>
+
+  <div class="map-legend">
+    <span><i class="legend-line lrt-legend"></i> Маршрут LRT</span>
+    <span><i class="legend-line green-legend"></i> Свободно</span>
+    <span><i class="legend-line yellow-legend"></i> Плотное движение</span>
+    <span><i class="legend-line red-legend"></i> Затор</span>
+  </div>
+
+  <div class="map-controls-row">
+    <button id="trainPause" class="map-action" type="button">Ⅱ Пауза вагонов</button>
+    <button id="trainRestart" class="map-action" type="button">↻ Сначала</button>
+    <button id="mapHome" class="map-action" type="button">◎ Весь маршрут</button>
+    <span id="trainStatus" class="train-status">Вагоны движутся по маршруту</span>
+  </div>
+
   <p class="lrt-note">
-    Демонстрационная 3D-модель: поезд движется по наземным рельсам, а платформы показывают места посадки. Расположение зданий, дорог и остановок схематичное, не является точной картой официального проекта.
+    Визуализация учебного проекта: цветные участки пробок демонстрационные и не являются данными о реальном трафике. Маршрут LRT и положение остановок показаны приблизительно, не как точная навигационная схема.
   </p>
 </section>
 
 <style>
-#lrt3d {
-  width:100%;
-  box-sizing:border-box;
-  padding:24px 14px;
-  margin:25px 0;
-  color:#fff;
-  background:#101b2b;
-  border:1px solid #263d59;
-  border-radius:20px;
-  font-family:Arial,sans-serif;
-}
-#lrt3d * { box-sizing:border-box; }
-#lrt3d .lrt-heading {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-bottom:18px;
-}
-#lrt3d .lrt-tag {
-  color:#55d9ff;
-  font-size:10px;
-  letter-spacing:2px;
-}
-#lrt3d h2 {
-  font-size:29px;
-  margin:8px 0;
-}
-#lrt3d .lrt-heading p {
-  color:#a9bfd5;
-  font-size:13px;
-  margin:0;
-}
-#lrt3d .lrt-live {
-  color:#69e6b0;
-  font-size:11px;
-}
-#lrt3d .lrt-screen {
-  height:440px;
-  max-height:65vh;
-  min-height:300px;
-  position:relative;
-  overflow:hidden;
-  border-radius:15px;
-  background:#8bb9d6;
-}
-#lrt-canvas {
-  position:absolute;
-  inset:0;
-}
-#lrt-canvas canvas {
-  width:100%;
-  height:100%;
-  display:block;
-  touch-action:none;
-}
-#lrt-loading {
-  position:absolute;
-  z-index:5;
-  top:45%;
-  width:100%;
-  text-align:center;
-  color:#10263d;
-  font-weight:bold;
-  pointer-events:none;
-}
-#lrt3d .lrt-hint {
-  position:absolute;
-  top:12px;
-  left:12px;
-  padding:8px 11px;
-  border-radius:9px;
-  background:#10263dcc;
-  color:white;
-  font-size:11px;
-  pointer-events:none;
-}
-#lrt3d .lrt-controls {
-  position:absolute;
-  bottom:13px;
-  left:0;
-  right:0;
-  display:flex;
-  justify-content:center;
-  gap:9px;
-  flex-wrap:wrap;
-}
-#lrt3d .lrt-controls button {
-  min-height:44px;
-  padding:0 17px;
-  border:1px solid #ffffff55;
-  border-radius:11px;
-  color:white;
-  background:#10263de8;
-  font-weight:bold;
-  cursor:pointer;
-}
-#lrt3d .lrt-controls button:active {
-  transform:scale(.96);
-}
-#lrt3d .lrt-info {
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:10px;
-  margin-top:16px;
-}
-#lrt3d .lrt-info div {
-  padding:12px;
-  background:#1b2b40;
-  border-radius:11px;
-  min-width:0;
-}
-#lrt3d .lrt-info small {
-  display:block;
-  color:#91a9c3;
-  font-size:9px;
-  margin-bottom:7px;
-}
-#lrt3d .lrt-info strong {
-  font-size:12px;
-}
-#lrt3d .lrt-note {
-  font-size:10px;
-  color:#91a9c3;
-  line-height:1.5;
-  margin:13px 0 0;
-}
-@media(max-width:500px) {
-  #lrt3d .lrt-screen { height:380px; }
-  #lrt3d .lrt-info { grid-template-columns:1fr; }
-}
+.transport-map-section{width:100%;box-sizing:border-box;padding:24px 14px;margin:25px 0;color:#fff;background:#101b2b;border:1px solid #263d59;border-radius:20px;font-family:Arial,sans-serif}
+.transport-map-section *{box-sizing:border-box}
+.transport-map-section .lrt-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.transport-map-section .lrt-tag{color:#55d9ff;font-size:10px;letter-spacing:2px}
+.transport-map-section h2{font-size:clamp(23px,5vw,30px);margin:8px 0}
+.transport-map-section .lrt-heading p{color:#a9bfd5;font-size:13px;margin:0}
+.transport-map-section .lrt-live{color:#69e6b0;font-size:11px}
+.map-toolbar,.map-controls-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.transport-map-section button{min-height:43px;padding:0 14px;border:1px solid #46627d;border-radius:10px;color:#eaf5ff;background:#1b2d42;font-weight:bold;cursor:pointer}
+.transport-map-section button:active{transform:scale(.97)}
+.transport-map-section .map-mode.active{background:#55d9ff;color:#092033;border-color:#55d9ff}
+.city-map-frame{height:490px;min-height:340px;position:relative;overflow:hidden;border-radius:14px;background:#dbe6dc;border:1px solid #41566d}
+#cityTransportMap{position:absolute;inset:0;z-index:1;transition:transform .35s ease,filter .35s ease;transform-origin:50% 55%}
+#cityTransportMap.map-25d{transform:perspective(1100px) rotateX(7deg) scale(1.035);filter:saturate(1.08) contrast(1.02);box-shadow:0 18px 30px #07111d55}
+.map-loading{position:absolute;z-index:500;top:12px;left:50%;transform:translateX(-50%);padding:8px 12px;background:#10263de8;color:white;border-radius:9px;font-size:12px;pointer-events:none}
+.map-caption{position:absolute;z-index:400;bottom:8px;left:8px;max-width:85%;padding:6px 9px;border-radius:7px;background:#10263ddd;color:white;font-size:10px;pointer-events:none}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;padding:13px 2px 2px;color:#c9d9e8;font-size:11px}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.legend-line{display:inline-block;width:24px;height:5px;border-radius:5px}
+.lrt-legend{background:#b629df}.green-legend{background:#20a66a}.yellow-legend{background:#f1b82d}.red-legend{background:#e34747}
+.train-status{font-size:11px;color:#9fb6ce}
+.lrt-wagon{width:19px;height:38px;position:relative;transform-origin:50% 50%;filter:drop-shadow(0 2px 2px #14253699)}
+.lrt-wagon .wagon-body{position:absolute;inset:1px 2px;border-radius:6px;background:linear-gradient(90deg,#dce6eb 0 18%,#e9f1f5 18% 82%,#c8d6df 82%);border:2px solid #344b5d}
+.lrt-wagon .wagon-window{position:absolute;left:5px;right:5px;top:7px;height:18px;border-radius:3px;background:#244b65;border:1px solid #8bb9cf}
+.lrt-wagon .wagon-nose{position:absolute;top:2px;left:6px;width:7px;height:4px;border-radius:3px;background:#e34a55}
+.lrt-wagon .wagon-light{position:absolute;top:3px;left:3px;width:3px;height:3px;background:#fff6c8;border-radius:50%;box-shadow:10px 0 #fff6c8}
+.leaflet-div-icon.wagon-icon{background:transparent;border:0}
+.leaflet-control-attribution{font-size:9px!important}
+@media(max-width:600px){.city-map-frame{height:430px;min-height:330px}.map-legend{gap:9px}.transport-map-section{padding:17px 10px}}
 </style>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://esm.sh/three@0.170.0",
-    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
-
-<script type="module">
-import * as THREE from "https://esm.sh/three@0.170.0";
-import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
-const container=document.getElementById("lrt-canvas");
-const loading=document.getElementById("lrt-loading");
-try{
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,100,230);
- const camera=new THREE.PerspectiveCamera(48,container.clientWidth/container.clientHeight,.1,400);camera.position.set(65,52,72);
- const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(container.clientWidth,container.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
- const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(-5,3,0);controls.enableDamping=true;controls.minDistance=15;controls.maxDistance=170;controls.maxPolarAngle=Math.PI/2.05;
- scene.add(new THREE.HemisphereLight(0xffffff,0x687b70,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-40,80,35);scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,220),new THREE.MeshStandardMaterial({color:0x91a98a}));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
- // Schematic city orientation: west is left, east is right, north is toward the top of the scene.
- for(let i=0;i<12;i++){const h=15+Math.random()*20;const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*9,h,5),new THREE.MeshStandardMaterial({color:0x829b91,flatShading:true}));m.position.set(-105+i*19,h/2-1,-105);m.scale.z=.55;scene.add(m);}
- function road(x,z,w,d){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.13,d),new THREE.MeshStandardMaterial({color:0x424b53}));o.position.set(x,.02,z);scene.add(o);}
- road(-5,0,225,12);road(-5,34,225,8);road(-5,-35,225,8);road(-48,-8,10,120);road(53,-8,10,120);
- const colors=[0xd0d5d9,0xb5c4ce,0xd8c6ad,0x9eabb8,0xc5cbd0];
- for(let x=-105;x<=95;x+=13)for(let z=-75;z<=75;z+=14){const onRoad=Math.abs(z)<12||Math.abs(z-34)<9||Math.abs(z+35)<9||Math.abs(x+48)<12||Math.abs(x-53)<12;if(onRoad)continue;const h=7+Math.random()*25,w=5+Math.random()*4,depth=7+Math.random()*4;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),new THREE.MeshStandardMaterial({color:colors[Math.floor(Math.random()*colors.length)]}));b.position.set(x,h/2,z);scene.add(b);}
- for(let i=0;i<75;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*150;const inRoadOrTrack=Math.abs(z)<10||Math.abs(z-34)<8||Math.abs(z+35)<8||Math.abs(x+48)<10||Math.abs(x-53)<10;if(inRoadOrTrack)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,6),new THREE.MeshStandardMaterial({color:0x70523a}));trunk.position.set(x,.85,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,6),new THREE.MeshStandardMaterial({color:0x347c4b}));crown.position.set(x,2.1,z);crown.scale.y=1.25;scene.add(crown);}
- // Officially described corridor: depot in Alatau industrial zone -> B. Momyshuly -> Tole bi eastbound -> Abylai Khan northbound -> Almaty-2 / Raiymbek Batyr interchange.
- // Geometry is a schematic representation of street corridors, not survey-grade GIS coordinates.
- const pts=[new THREE.Vector3(-88,0,52),new THREE.Vector3(-66,0,52),new THREE.Vector3(-48,0,52),new THREE.Vector3(-48,0,30),new THREE.Vector3(-48,0,8),new THREE.Vector3(-48,0,0),new THREE.Vector3(-25,0,0),new THREE.Vector3(0,0,0),new THREE.Vector3(25,0,0),new THREE.Vector3(53,0,0),new THREE.Vector3(53,0,-20),new THREE.Vector3(53,0,-43),new THREE.Vector3(53,0,-62)];
- const route=new THREE.CatmullRomCurve3(pts,false,"centripetal");
- function offsetCurve(curve,offset){const arr=[];for(let i=0;i<=100;i++){const t=i/100,p=curve.getPointAt(t),v=curve.getTangentAt(t);arr.push(new THREE.Vector3(p.x-v.z*offset,.16,p.z+v.x*offset));}return new THREE.CatmullRomCurve3(arr,false,"centripetal");}
- const trackA=offsetCurve(route,-1.25),trackB=offsetCurve(route,1.25);
- for(const tr of [trackA,trackB]){const ballast=new THREE.Mesh(new THREE.TubeGeometry(tr,400,.55,8,false),new THREE.MeshStandardMaterial({color:0x8d9699}));scene.add(ballast);const railMat=new THREE.MeshStandardMaterial({color:0x58636b,metalness:.65,roughness:.3});for(const side of [-.42,.42]){const rail=new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(tr,side),400,.075,6,false),railMat);scene.add(rail);}}
- // cross sleepers on both tracks
- const sleeperMat=new THREE.MeshStandardMaterial({color:0x6c7478});for(let i=0;i<150;i++){const t=i/150;for(const tr of [trackA,trackB]){const p=tr.getPointAt(t),v=tr.getTangentAt(t);const sl=new THREE.Mesh(new THREE.BoxGeometry(1.35,.12,.24),sleeperMat);sl.position.set(p.x,.12,p.z);sl.rotation.y=-Math.atan2(v.z,v.x);scene.add(sl);}}
- // 34 compact schematic stop platforms: ground-level boarding areas beside the rails.
- const stationMat=new THREE.MeshStandardMaterial({color:0x2c8db1,metalness:.25,roughness:.4});
- const platformMat=new THREE.MeshStandardMaterial({color:0xe2e9ed,roughness:.85});
- const roofMat=new THREE.MeshStandardMaterial({color:0x1e6174,metalness:.2,roughness:.5});
- for(let i=0;i<34;i++){
-  const t=i/33,p=route.getPointAt(t),tangent=route.getTangentAt(t).normalize(),side=i%2?1:-1;
-  const nx=tangent.z*side,nz=-tangent.x*side,cx=p.x+nx*4.5,cz=p.z+nz*4.5,angle=Math.atan2(tangent.x,tangent.z);
-  const platform=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,4.2),platformMat);platform.position.set(cx,.18,cz);platform.rotation.y=angle;scene.add(platform);
-  // Small shelter, roof and two supports make the boarding point easy to recognize.
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(3.1,.18,2.7),roofMat);roof.position.set(cx,2.55,cz);roof.rotation.y=angle;scene.add(roof);
-  for(const edge of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.12,2.25,.12),stationMat);support.position.set(cx+nx*1.25*edge,1.35,cz+nz*1.25*edge);scene.add(support);}
-  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,.12),new THREE.MeshBasicMaterial({color:0x123f57}));sign.position.set(cx,3.05,cz);sign.rotation.y=angle;scene.add(sign);
-  const bench=new THREE.Mesh(new THREE.BoxGeometry(1.25,.16,.38),new THREE.MeshStandardMaterial({color:0x52636a}));bench.position.set(cx-nx*.7,.62,cz-nz*.7);bench.rotation.y=angle;scene.add(bench);
- }
- // Train carriages
- function makeCar(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:.35,roughness:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.45,5.3),mat);body.position.y=1.05;g.add(body);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.28,.25,5.32),new THREE.MeshStandardMaterial({color:0xd92e42}));stripe.position.y=.82;g.add(stripe);for(const side of [-1,1])for(let j=0;j<5;j++){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.65,.75),new THREE.MeshStandardMaterial({color:0x163b55,metalness:.4}));win.position.set(side*1.13,1.22,-1.85+j*.9);g.add(win);}const front=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,.07),new THREE.MeshStandardMaterial({color:0x173d56,metalness:.35}));front.position.set(0,1.25,2.67);g.add(front);const bogieMat=new THREE.MeshStandardMaterial({color:0x303a40,metalness:.35,roughness:.65});const bogie=new THREE.Mesh(new THREE.BoxGeometry(1.65,.22,3.5),bogieMat);bogie.position.set(0,.43,0);g.add(bogie);for(const wz of [-1.72,1.72])for(const wx of [-1.02,1.02]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,14),new THREE.MeshStandardMaterial({color:0x252a2e,metalness:.55,roughness:.5}));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.36,wz);g.add(wheel);}for(const x of [-.75,.75]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xfff1b4}));lamp.position.set(x,.9,2.7);g.add(lamp);}return g;}
- const trains=[];for(let i=0;i<4;i++){const train=new THREE.Group();for(let c=0;c<3;c++){const car=makeCar();car.position.z=-c*5.7;train.add(car);}scene.add(train);trains.push({group:train,track:i%2?trackB:trackA,progress:(i/4),direction:i%2?-1:1});}
- let playing=true;const play=document.getElementById("lrt-play"),status=document.getElementById("lrt-status");
- function update(delta){if(playing)for(const train of trains){train.progress+=delta*.018*train.direction;if(train.progress>1)train.progress=0;if(train.progress<0)train.progress=1;const p=train.track.getPointAt(Math.max(0,Math.min(1,train.progress)));const tangent=train.track.getTangentAt(Math.max(0,Math.min(1,train.progress))).multiplyScalar(train.direction);train.group.position.set(p.x,0,p.z);train.group.rotation.y=Math.atan2(tangent.x,tangent.z);}}
- play.addEventListener("click",()=>{playing=!playing;play.textContent=playing?"Ⅱ Пауза":"▶ Продолжить";status.textContent=playing?"Движутся 4 поезда":"Остановлены";});
- document.getElementById("lrt-restart").addEventListener("click",()=>{trains.forEach((t,i)=>t.progress=i/4);playing=true;play.textContent="Ⅱ Пауза";status.textContent="Движутся 4 поезда";});
- document.getElementById("lrt-camera").addEventListener("click",()=>{camera.position.set(65,52,72);controls.target.set(-5,3,0);controls.update();});
- const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};new ResizeObserver(resize).observe(container);
- const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);update(Math.min(clock.getDelta(),.05));controls.update();renderer.render(scene,camera);}loading.style.display="none";status.textContent="Движутся 4 поезда";animate();
-}catch(error){console.error("LRT 3D error",error);loading.textContent="Не удалось загрузить 3D. Обнови страницу.";}
-</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-window.setTimeout(function () {
-  var loading = document.getElementById("lrt-loading");
-  if (loading && loading.textContent.indexOf("Загрузка") !== -1) {
-    loading.textContent = "3D не загрузилось. Проверь интернет и обнови страницу.";
-  }
-}, 15000);
+(function(){
+ const mapEl=document.getElementById("cityTransportMap");
+ const loading=document.getElementById("mapLoading");
+ if(!mapEl||!window.L){if(loading)loading.textContent="Не удалось загрузить карту. Проверь интернет и обнови страницу.";return;}
+ const map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:true}).setView([43.2385,76.8897],12);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+ }).addTo(map);
+ map.whenReady(()=>{if(loading)loading.style.display="none";});
+ const route=[
+  [43.2165,76.7900],[43.2200,76.8020],[43.2255,76.8150],[43.2315,76.8290],
+  [43.2360,76.8420],[43.2375,76.8580],[43.2385,76.8750],[43.2395,76.8930],
+  [43.2405,76.9100],[43.2420,76.9270],[43.2475,76.9390],[43.2570,76.9410],
+  [43.2670,76.9415]
+ ];
+ const routeBounds=L.latLngBounds(route);
+ const lrtLayer=L.layerGroup().addTo(map);
+ L.polyline(route,{color:"#fff",weight:11,opacity:.9,lineCap:"round",lineJoin:"round"}).addTo(lrtLayer);
+ L.polyline(route,{color:"#b629df",weight:6,opacity:.98,lineCap:"round",lineJoin:"round"}).addTo(lrtLayer);
+ const depot=L.circleMarker(route[0],{radius:7,color:"#fff",weight:2,fillColor:"#1e8e65",fillOpacity:1}).bindTooltip("Начало маршрута · индустриальная зона").addTo(lrtLayer);
+ const terminal=L.circleMarker(route[route.length-1],{radius:7,color:"#fff",weight:2,fillColor:"#b629df",fillOpacity:1}).bindTooltip("Конечное направление · Алматы-2").addTo(lrtLayer);
+ const stops=[route[3],route[5],route[7],route[9],route[11]];
+ stops.forEach((p,i)=>L.circleMarker(p,{radius:4,color:"#fff",weight:2,fillColor:"#b629df",fillOpacity:1}).bindTooltip("Схематичная остановка "+(i+1)).addTo(lrtLayer));
+
+ // Traffic strips are illustrative overlays along selected streets, not live traffic reports.
+ const trafficLayer=L.layerGroup().addTo(map);
+ const trafficRoads=[
+  {points:[[43.256,76.850],[43.251,76.875],[43.247,76.900],[43.243,76.927],[43.239,76.951]],colors:["#20a66a","#f1b82d","#e34747","#f1b82d"]},
+  {points:[[43.225,76.842],[43.234,76.845],[43.243,76.847],[43.253,76.849]],colors:["#20a66a","#20a66a","#f1b82d"]},
+  {points:[[43.230,76.900],[43.240,76.900],[43.250,76.900],[43.260,76.900]],colors:["#e34747","#f1b82d","#20a66a"]},
+  {points:[[43.250,76.920],[43.250,76.935],[43.250,76.950],[43.250,76.965]],colors:["#f1b82d","#e34747","#20a66a"]}
+ ];
+ trafficRoads.forEach(road=>{
+  for(let i=0;i<road.colors.length;i++)L.polyline([road.points[i],road.points[i+1]],{color:road.colors[i],weight:7,opacity:.88,lineCap:"round"}).addTo(trafficLayer);
+ });
+
+ // Each carriage is an independent map marker. Its position and bearing are calculated separately,
+ // so the wagons follow the bend instead of behaving like one rigid flying block.
+ const routeLatLngs=route.map(p=>L.latLng(p[0],p[1]));
+ const cumulative=[0];
+ for(let i=1;i<routeLatLngs.length;i++)cumulative.push(cumulative[i-1]+routeLatLngs[i-1].distanceTo(routeLatLngs[i]));
+ const totalDistance=cumulative[cumulative.length-1];
+ function pointAt(distance){
+  const d=((distance%totalDistance)+totalDistance)%totalDistance;
+  let i=1;while(i<cumulative.length-1&&cumulative[i]<d)i++;
+  const a=routeLatLngs[i-1],b=routeLatLngs[i],seg=cumulative[i]-cumulative[i-1],t=seg?(d-cumulative[i-1])/seg:0;
+  const lat=a.lat+(b.lat-a.lat)*t,lng=a.lng+(b.lng-a.lng)*t;
+  const bearing=(Math.atan2(b.lng-a.lng,b.lat-a.lat)*180/Math.PI+360)%360;
+  return {latlng:L.latLng(lat,lng),bearing};
+ }
+ const wagonIcon=L.divIcon({className:"wagon-icon",iconSize:[19,38],iconAnchor:[9.5,19],html:'<div class="lrt-wagon"><div class="wagon-body"></div><div class="wagon-window"></div><div class="wagon-nose"></div><div class="wagon-light"></div></div>'});
+ const wagons=[];
+ for(let i=0;i<3;i++)wagons.push(L.marker(route[0],{icon:wagonIcon,interactive:false,zIndexOffset:800-i}).addTo(map));
+ let progress=1000,playing=true,last=0,raf=0;
+ function animate(now){
+  if(!last)last=now;const dt=Math.min((now-last)/1000,.05);last=now;
+  if(playing)progress=(progress+dt*5.2)%totalDistance;
+  wagons.forEach((marker,i)=>{
+   const p=pointAt(progress-i*37);
+   marker.setLatLng(p.latlng);
+   const el=marker.getElement();if(el){const car=el.querySelector(".lrt-wagon");if(car)car.style.transform="rotate("+p.bearing+"deg)";}
+  });
+  raf=requestAnimationFrame(animate);
+ }
+ raf=requestAnimationFrame(animate);
+ const pause=document.getElementById("trainPause"),status=document.getElementById("trainStatus");
+ pause.addEventListener("click",()=>{playing=!playing;pause.textContent=playing?"Ⅱ Пауза вагонов":"▶ Продолжить";status.textContent=playing?"Вагоны движутся по маршруту":"Вагоны остановлены";});
+ document.getElementById("trainRestart").addEventListener("click",()=>{progress=1000;playing=true;pause.textContent="Ⅱ Пауза вагонов";status.textContent="Вагоны движутся по маршруту";});
+ document.getElementById("mapHome").addEventListener("click",()=>map.fitBounds(routeBounds,{padding:[25,25]}));
+ let trafficOn=true,lrtOn=true;
+ document.getElementById("trafficToggle").addEventListener("click",e=>{trafficOn=!trafficOn;if(trafficOn)trafficLayer.addTo(map);else map.removeLayer(trafficLayer);e.currentTarget.textContent="🚦 Пробки: "+(trafficOn?"вкл.":"выкл.");});
+ document.getElementById("lrtToggle").addEventListener("click",e=>{lrtOn=!lrtOn;if(lrtOn){lrtLayer.addTo(map);wagons.forEach(w=>w.addTo(map));}else{map.removeLayer(lrtLayer);wagons.forEach(w=>map.removeLayer(w));}e.currentTarget.textContent="🚈 LRT: "+(lrtOn?"вкл.":"выкл.");});
+ document.getElementById("map2d").addEventListener("click",()=>{mapEl.classList.remove("map-25d");document.getElementById("map2d").classList.add("active");document.getElementById("map25d").classList.remove("active");setTimeout(()=>map.invalidateSize(),380);});
+ document.getElementById("map25d").addEventListener("click",()=>{mapEl.classList.add("map-25d");document.getElementById("map25d").classList.add("active");document.getElementById("map2d").classList.remove("active");setTimeout(()=>map.invalidateSize(),380);});
+ map.fitBounds(routeBounds,{padding:[25,25]});
+ window.addEventListener("resize",()=>map.invalidateSize());
+})();
 </script>
 
 </body>
