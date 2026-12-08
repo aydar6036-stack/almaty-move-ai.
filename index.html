@@ -209,11 +209,11 @@ function normalizeForModeration(value){
     "а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","м":"m","т":"t","в":"b","н":"h",
     "ё":"e","ұ":"u","қ":"k","ғ":"g","ң":"n"
   };
-  let s=String(value).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"");
+  let s=String(value).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"");
   s=Array.from(s,ch=>lookalikes[ch]||ch).join("");
   // Keep letters and digits; punctuation, spaces and emoji become separators.
-  s=s.replace(/[^\\p{L}\\p{N}]+/gu," ");
-  return s.trim().replace(/(.)\\1{2,}/gu,"$1$1");
+  s=s.replace(/[^\p{L}\p{N}]+/gu," ");
+  return s.trim().replace(/(.)\1{2,}/gu,"$1$1");
 }
 const PROFANITY_TERMS=[
   // Russian and common transliterations
@@ -228,7 +228,7 @@ const PROFANITY_TERMS=[
 function detectProfanity(value){
   const normalized=normalizeForModeration(value);
   if(!normalized)return false;
-  const tokens=normalized.split(/\\s+/);
+  const tokens=normalized.split(/\s+/);
   return PROFANITY_TERMS.some(term=>{
     const t=normalizeForModeration(term);
     return tokens.some(token=>token===t || (t.length>=4 && token.startsWith(t)));
