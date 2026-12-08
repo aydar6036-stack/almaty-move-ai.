@@ -170,5 +170,580 @@ form.addEventListener("submit",async event=>{
   messages.scrollTop=messages.scrollHeight;
 });
 </script>
+<!-- ALMATY MOVE AI — LRT 3D -->
+<section id="lrt3d">
+  <div class="lrt-heading">
+    <div>
+      <span class="lrt-tag">ALMATY MOVE AI / 3D EXPERIENCE</span>
+      <h2>LRT Алматы</h2>
+      <p>Интерактивная концепция лёгкорельсового транспорта</p>
+    </div>
+    <span class="lrt-live">● 3D SIMULATION</span>
+  </div>
+
+  <div class="lrt-screen">
+    <div id="lrt-loading">Загрузка 3D-города...</div>
+    <div id="lrt-canvas"></div>
+
+    <div class="lrt-hint">↔ Вращай камеру пальцем · Приближай двумя пальцами</div>
+
+    <div class="lrt-controls">
+      <button id="lrt-play">Ⅱ Пауза</button>
+      <button id="lrt-restart">↻ Сначала</button>
+      <button id="lrt-camera">◎ Камера</button>
+    </div>
+  </div>
+
+  <div class="lrt-info">
+    <div>
+      <small>ТРАНСПОРТ</small>
+      <strong>Электрический LRT</strong>
+    </div>
+    <div>
+      <small>РЕЖИМ</small>
+      <strong id="lrt-status">Движется</strong>
+    </div>
+    <div>
+      <small>МОДЕЛЬ</small>
+      <strong>Концептуальная 3D</strong>
+    </div>
+  </div>
+  <p class="lrt-note">
+    Демонстрационная визуализация. Маршрут и внешний вид поезда
+    являются концепцией, а не официальным проектом.
+  </p>
+</section>
+
+<style>
+#lrt3d {
+  width:100%;
+  box-sizing:border-box;
+  padding:24px 14px;
+  margin:25px 0;
+  color:#fff;
+  background:#101b2b;
+  border:1px solid #263d59;
+  border-radius:20px;
+  font-family:Arial,sans-serif;
+}
+#lrt3d * { box-sizing:border-box; }
+#lrt3d .lrt-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+#lrt3d .lrt-tag {
+  color:#55d9ff;
+  font-size:10px;
+  letter-spacing:2px;
+}
+#lrt3d h2 {
+  font-size:29px;
+  margin:8px 0;
+}
+#lrt3d .lrt-heading p {
+  color:#a9bfd5;
+  font-size:13px;
+  margin:0;
+}
+#lrt3d .lrt-live {
+  color:#69e6b0;
+  font-size:11px;
+}
+#lrt3d .lrt-screen {
+  height:440px;
+  max-height:65vh;
+  min-height:300px;
+  position:relative;
+  overflow:hidden;
+  border-radius:15px;
+  background:#8bb9d6;
+}
+#lrt-canvas {
+  position:absolute;
+  inset:0;
+}
+#lrt-canvas canvas {
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+}
+#lrt-loading {
+  position:absolute;
+  z-index:5;
+  top:45%;
+  width:100%;
+  text-align:center;
+  color:#10263d;
+  font-weight:bold;
+  pointer-events:none;
+}
+#lrt3d .lrt-hint {
+  position:absolute;
+  top:12px;
+  left:12px;
+  padding:8px 11px;
+  border-radius:9px;
+  background:#10263dcc;
+  color:white;
+  font-size:11px;
+  pointer-events:none;
+}
+#lrt3d .lrt-controls {
+  position:absolute;
+  bottom:13px;
+  left:0;
+  right:0;
+  display:flex;
+  justify-content:center;
+  gap:9px;
+  flex-wrap:wrap;
+}
+#lrt3d .lrt-controls button {
+  min-height:44px;
+  padding:0 17px;
+  border:1px solid #ffffff55;
+  border-radius:11px;
+  color:white;
+  background:#10263de8;
+  font-weight:bold;
+  cursor:pointer;
+}
+#lrt3d .lrt-controls button:active {
+  transform:scale(.96);
+}
+#lrt3d .lrt-info {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:16px;
+}
+#lrt3d .lrt-info div {
+  padding:12px;
+  background:#1b2b40;
+  border-radius:11px;
+  min-width:0;
+}
+#lrt3d .lrt-info small {
+  display:block;
+  color:#91a9c3;
+  font-size:9px;
+  margin-bottom:7px;
+}
+#lrt3d .lrt-info strong {
+  font-size:12px;
+}
+#lrt3d .lrt-note {
+  font-size:10px;
+  color:#91a9c3;
+  line-height:1.5;
+  margin:13px 0 0;
+}
+@media(max-width:500px) {
+  #lrt3d .lrt-screen { height:380px; }
+  #lrt3d .lrt-info { grid-template-columns:1fr; }
+}
+</style>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
+import { OrbitControls } from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+
+const container = document.getElementById("lrt-canvas");
+const loading = document.getElementById("lrt-loading");
+
+try {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9bc9e5);
+  scene.fog = new THREE.Fog(0x9bc9e5, 75, 155);
+
+  const camera = new THREE.PerspectiveCamera(
+    48, container.clientWidth / container.clientHeight, 0.1, 300
+  );
+  camera.position.set(34, 27, 38);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias:true,
+    powerPreference:"high-performance"
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0,5,0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 12;
+  controls.maxDistance = 85;
+  controls.maxPolarAngle = Math.PI / 2.05;
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x667788,2));
+
+  const sun = new THREE.DirectionalLight(0xffffff,2.4);
+  sun.position.set(-30,55,25);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  // Земля
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200,200),
+    new THREE.MeshStandardMaterial({color:0x91a98a})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.25;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Горы Алматы
+  for(let i=0;i<13;i++){
+    const h = 12 + Math.random()*15;
+    const mountain = new THREE.Mesh(
+      new THREE.ConeGeometry(8+Math.random()*7,h,5),
+      new THREE.MeshStandardMaterial({
+        color:i%3===0?0x879caa:0x718b83,
+        flatShading:true
+      })
+    );
+    mountain.position.set(
+      -65+i*11,
+      h/2-1,
+      -65-Math.random()*8
+    );
+    mountain.scale.z = 0.65;
+    scene.add(mountain);
+  }
+
+  // Дороги
+  function road(x,z,w,d){
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w,0.12,d),
+      new THREE.MeshStandardMaterial({color:0x444d56})
+    );
+    m.position.set(x,0,z);
+    scene.add(m);
+  }
+  road(0,0,190,8);
+  road(0,25,190,5);
+  road(0,-27,190,5);
+  road(0,0,7,190);
+  road(35,0,5,190);
+  road(-38,0,5,190);
+
+  // Разметка
+  const lineMat = new THREE.MeshBasicMaterial({color:0xe6e1c8});
+  for(let x=-85;x<90;x+=9){
+    const line = new THREE.Mesh(
+      new THREE.BoxGeometry(4,0.025,0.17),lineMat
+    );
+    line.position.set(x,0.08,0);
+    scene.add(line);
+  }
+
+  // Здания
+  const buildingColors = [
+    0xd0d5d9,0xb5c4ce,0xd8c6ad,
+    0x9eabb8,0xc5cbd0,0xaaaeb8
+  ];
+
+  for(let x=-65;x<=65;x+=9){
+    for(let z=-52;z<=52;z+=11){
+      if(Math.abs(z)<10 || Math.abs(x)<10) continue;
+
+      const h=5+Math.random()*19;
+      const w=4+Math.random()*3;
+
+      const building = new THREE.Mesh(
+        new THREE.BoxGeometry(w,h,5+Math.random()*3),
+        new THREE.MeshStandardMaterial({
+          color:buildingColors[
+            Math.floor(Math.random()*buildingColors.length)
+          ]
+        })
+      );
+      building.position.set(x,h/2,z);
+      building.castShadow=true;
+      building.receiveShadow=true;
+      scene.add(building);
+
+      // Окна
+      const windows = new THREE.Mesh(
+        new THREE.BoxGeometry(w*0.78,h*0.7,0.08),
+        new THREE.MeshBasicMaterial({color:0x8fc7db})
+      );
+      windows.position.set(x,h/2,z+2.56);
+      scene.add(windows);
+    }
+  }
+
+  // Деревья
+  for(let i=0;i<65;i++){
+    const x=(Math.random()-.5)*130;
+    const z=(Math.random()-.5)*110;
+    if(Math.abs(x)<12 || Math.abs(z)<10) continue;
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(.17,.25,1.8,6),
+      new THREE.MeshStandardMaterial({color:0x70523a})
+    );
+    trunk.position.set(x,.9,z);
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+      new THREE.SphereGeometry(1.3,7,6),
+      new THREE.MeshStandardMaterial({color:0x347c4b})
+    );
+    leaves.position.set(x,2.3,z);
+    leaves.scale.y=1.3;
+    scene.add(leaves);
+  }
+
+  // Маршрут эстакады
+  const routePoints = [
+    new THREE.Vector3(-25,6.5,-17),
+    new THREE.Vector3(-13,6.5,-25),
+    new THREE.Vector3(10,6.5,-25),
+    new THREE.Vector3(25,6.5,-12),
+    new THREE.Vector3(25,6.5,12),
+    new THREE.Vector3(10,6.5,25),
+    new THREE.Vector3(-15,6.5,23),
+    new THREE.Vector3(-27,6.5,7)
+  ];
+
+  const route = new THREE.CatmullRomCurve3(
+    routePoints,true,"catmullrom",0.3
+  );
+
+  // Бетонная эстакада
+  const deck = new THREE.Mesh(
+    new THREE.TubeGeometry(route,300,0.8,12,true),
+    new THREE.MeshStandardMaterial({
+      color:0xb8c3ca,
+      roughness:.85
+    })
+  );
+  deck.castShadow=true;
+  scene.add(deck);
+
+  // Поддерживающие колонны
+  for(let i=0;i<40;i++){
+    const p=route.getPointAt(i/40);
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(.32,.48,6,8),
+      new THREE.MeshStandardMaterial({color:0x929fa8})
+    );
+    pillar.position.set(p.x,3.1,p.z);
+    pillar.castShadow=true;
+    scene.add(pillar);
+  }
+
+  // Станции
+  for(let i=0;i<4;i++){
+    const p=route.getPointAt(i/4);
+    const platform = new THREE.Mesh(
+      new THREE.BoxGeometry(7,.35,3),
+      new THREE.MeshStandardMaterial({color:0xe2e9ed})
+    );
+    platform.position.set(p.x,7.15,p.z);
+    scene.add(platform);
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(7,.25,3.5),
+      new THREE.MeshStandardMaterial({
+        color:0x2c8db1,
+        metalness:.4,
+        roughness:.3
+      })
+    );
+    roof.position.set(p.x,9.5,p.z);
+    scene.add(roof);
+
+    const marker = new THREE.Mesh(
+      new THREE.SphereGeometry(.55,16,12),
+      new THREE.MeshStandardMaterial({
+        color:0x21d6ff,
+        emissive:0x087b9b
+      })
+    );
+    marker.position.set(p.x,10.2,p.z);
+    scene.add(marker);
+  }
+
+  // Создание одного вагона
+  function createCar(){
+    const car = new THREE.Group();
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6,1.45,5.5),
+      new THREE.MeshStandardMaterial({
+        color:0xe9edf0,
+        metalness:.45,
+        roughness:.3
+      })
+    );
+    body.position.y=.95;
+    body.castShadow=true;
+    car.add(body);
+
+    // Красная полоса
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(2.63,.28,5.52),
+      new THREE.MeshStandardMaterial({color:0xd92e42})
+    );
+    stripe.position.set(0,.7,0);
+    car.add(stripe);
+
+    // Верхняя крыша
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(2.45,.15,5.1),
+      new THREE.MeshStandardMaterial({color:0xb7c6ce})
+    );
+    roof.position.y=1.73;
+    car.add(roof);
+
+    // Боковые окна
+    for(let side of [-1,1]){
+      for(let i=0;i<5;i++){
+        const win = new THREE.Mesh(
+          new THREE.BoxGeometry(.055,.68,.72),
+          new THREE.MeshStandardMaterial({
+            color:0x163b55,
+            metalness:.5,
+            roughness:.15
+          })
+        );
+        win.position.set(
+          side*1.315,1.15,-1.85+i*.9
+        );
+        car.add(win);
+      }
+    }
+
+    // Переднее стекло
+    const front = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1,.72,.07),
+      new THREE.MeshStandardMaterial({
+        color:0x173d56,
+        metalness:.5,
+        roughness:.12
+      })
+    );
+    front.position.set(0,1.23,2.77);
+    car.add(front);
+
+    // Фары
+    for(let x of [-.85,.85]){
+      const lamp = new THREE.Mesh(
+        new THREE.SphereGeometry(.13,12,8),
+        new THREE.MeshBasicMaterial({color:0xfff1b4})
+      );
+      lamp.position.set(x,.8,2.82);
+      car.add(lamp);
+    }
+
+    // Колёса
+    for(let x of [-1,1]){
+      for(let z of [-1.8,1.8]){
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(.34,.34,.2,16),
+          new THREE.MeshStandardMaterial({color:0x252a30})
+        );
+        wheel.rotation.z=Math.PI/2;
+        wheel.position.set(x,.35,z);
+        car.add(wheel);
+      }
+    }
+    return car;
+  }
+
+  const cars = [createCar(),createCar(),createCar()];
+  cars.forEach(c=>scene.add(c));
+
+  // Движение поезда
+  let progress=0;
+  let playing=true;
+  const speed=.025;
+
+  function updateTrain(delta){
+    if(playing){
+      progress=(progress+delta*speed)%1;
+    }
+
+    cars.forEach((car,i)=>{
+      const t=(progress-i*.035+1)%1;
+      const pos=route.getPointAt(t);
+      const tangent=route.getTangentAt(t).normalize();
+
+      car.position.copy(pos);
+      car.position.y+=.95;
+      car.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0,0,1),tangent
+      );
+    });
+  }
+
+  // Управление
+  const playButton=document.getElementById("lrt-play");
+  const status=document.getElementById("lrt-status");
+
+  playButton.addEventListener("click",()=>{
+    playing=!playing;
+    playButton.textContent=playing?"Ⅱ Пауза":"▶ Продолжить";
+    status.textContent=playing?"Движется":"Остановлен";
+  });
+
+  document.getElementById("lrt-restart").addEventListener("click",()=>{
+    progress=0;
+    playing=true;
+    playButton.textContent="Ⅱ Пауза";
+    status.textContent="Движется";
+  });
+
+  document.getElementById("lrt-camera").addEventListener("click",()=>{
+    camera.position.set(34,27,38);
+    controls.target.set(0,5,0);
+    controls.update();
+  });
+
+  // Анимация
+  const clock=new THREE.Clock();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const delta=Math.min(clock.getDelta(),.05);
+    updateTrain(delta);
+    controls.update();
+    renderer.render(scene,camera);
+  }
+
+  // Размеры экрана
+  const resizeObserver=new ResizeObserver(()=>{
+    const w=container.clientWidth;
+    const h=container.clientHeight;
+    if(!w||!h) return;
+    camera.aspect=w/h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w,h);
+  });
+  resizeObserver.observe(container);
+
+  loading.style.display="none";
+  animate();
+
+} catch(error) {
+  console.error("LRT 3D error:",error);
+  loading.textContent="Не удалось загрузить 3D. Обнови страницу.";
+}
+</script>
 </body>
 </html>
