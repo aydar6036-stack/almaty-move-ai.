@@ -202,10 +202,46 @@ if(SpeechRecognition){
   recognition.onend=()=>{mic.classList.remove("listening");mic.textContent="🎙️";};
   recognition.onerror=()=>{mic.classList.remove("listening");mic.textContent="🎙️";};
 }else{mic.title="Голосовой ввод не поддерживается этим браузером";mic.addEventListener("click",()=>alert("Голосовой ввод не поддерживается. Попробуй Chrome на Android."));}
+// Basic multilingual profanity detector. It normalizes Unicode, common lookalike
+// characters, separators and repeated letters before checking a compact word list.
+function normalizeForModeration(value){
+  const lookalikes={
+    "а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","м":"m","т":"t","в":"b","н":"h",
+    "ё":"e","ұ":"u","қ":"k","ғ":"g","ң":"n"
+  };
+  let s=String(value).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"");
+  s=Array.from(s,ch=>lookalikes[ch]||ch).join("");
+  // Keep letters and digits; punctuation, spaces and emoji become separators.
+  s=s.replace(/[^\\p{L}\\p{N}]+/gu," ");
+  return s.trim().replace(/(.)\\1{2,}/gu,"$1$1");
+}
+const PROFANITY_TERMS=[
+  // Russian and common transliterations
+  "бля","бляд","блять","сука","сук","хуй","хуе","хуя","пизд","еба","ебл","ёб","нахуй","мудак","долбоеб",
+  "blya","blyat","suka","suk","hui","huy","pizd","ebat","yebat","nahuy","mudak",
+  // English
+  "fuck","fucking","motherfucker","shit","bullshit","bitch","asshole","bastard","dickhead","wtf",
+  // Kazakh / common regional forms and transliterations
+  "боқ","боқтық","сұмырай","боқмұрын","көт","қотақ","иттің баласы",
+  "boq","bot","kotak","qotaq"
+];
+function detectProfanity(value){
+  const normalized=normalizeForModeration(value);
+  if(!normalized)return false;
+  const tokens=normalized.split(/\\s+/);
+  return PROFANITY_TERMS.some(term=>{
+    const t=normalizeForModeration(term);
+    return tokens.some(token=>token===t || (t.length>=4 && token.startsWith(t)));
+  });
+}
 form.addEventListener("submit",async event=>{
   event.preventDefault();
   const message=input.value.trim();if(!message)return;
   addMessage(message,"user");input.value="";
+  if(detectProfanity(message)){
+    addMessage("⚠️ Обнаружена возможная нецензурная лексика. Детектор пока экспериментальный и может ошибаться.","bot");
+    return;
+  }
   const waiting=addMessage("ALMATY AI думает...","bot");
   try{
     const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
