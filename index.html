@@ -440,7 +440,7 @@ try{
   const platform=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,4.2),platformMat);platform.position.set(cx,.18,cz);platform.rotation.y=angle;scene.add(platform);
   // Small shelter, roof and two supports make the boarding point easy to recognize.
   const roof=new THREE.Mesh(new THREE.BoxGeometry(3.1,.18,2.7),roofMat);roof.position.set(cx,2.55,cz);roof.rotation.y=angle;scene.add(roof);
-  for(const edge of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.12,2.25,.12),stationMat);support.position.set(cx+nx*1.25,1.35,cz+nz*1.25);scene.add(support);}
+  for(const edge of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.12,2.25,.12),stationMat);support.position.set(cx+nx*1.25*edge,1.35,cz+nz*1.25*edge);scene.add(support);}
   const sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,.12),new THREE.MeshBasicMaterial({color:0x123f57}));sign.position.set(cx,3.05,cz);sign.rotation.y=angle;scene.add(sign);
   const bench=new THREE.Mesh(new THREE.BoxGeometry(1.25,.16,.38),new THREE.MeshStandardMaterial({color:0x52636a}));bench.position.set(cx-nx*.7,.62,cz-nz*.7);bench.rotation.y=angle;scene.add(bench);
  }
