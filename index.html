@@ -352,16 +352,15 @@ form.addEventListener("submit",async event=>{
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "https://esm.sh/three@0.170.0",
+    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
   }
 }
 </script>
 
 <script type="module">
-import * as THREE from "three";
-
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import * as THREE from "https://esm.sh/three@0.170.0";
+import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
 
 const container = document.getElementById("lrt-canvas");
 const loading = document.getElementById("lrt-loading");
@@ -752,5 +751,14 @@ try {
   loading.textContent="Не удалось загрузить 3D. Обнови страницу.";
 }
 </script>
+<script>
+window.setTimeout(function () {
+  var loading = document.getElementById("lrt-loading");
+  if (loading && loading.textContent.indexOf("Загрузка") !== -1) {
+    loading.textContent = "3D не загрузилось. Проверь интернет и обнови страницу.";
+  }
+}, 15000);
+</script>
+
 </body>
 </html>
