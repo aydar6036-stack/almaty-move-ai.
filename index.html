@@ -19,7 +19,16 @@ section{padding:45px 6%;scroll-margin-top:80px}.grid{display:grid;grid-template-
 .route{margin-top:20px}.stop{display:flex;gap:15px;align-items:center;min-height:54px}.dot{width:15px;height:15px;border:4px solid var(--green);border-radius:50%;flex-shrink:0;position:relative}.stop:not(:last-child) .dot:after{content:"";position:absolute;top:10px;left:1px;width:4px;height:44px;background:#347b56}
 .proposal{border-left:3px solid var(--green);padding-left:15px;margin:20px 0}.proposal h3{margin:0}
 .map{background:#0b241d;border:1px solid var(--line);border-radius:17px;padding:15px;overflow:auto}.map svg{width:100%;min-width:280px}.note{font-size:12px;color:var(--muted)}
-.chat{background:var(--panel);border:1px solid #315342;border-radius:18px;overflow:hidden}.chathead{padding:17px;background:#14382a;color:var(--green);font-weight:bold}.messages{height:310px;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:12px}.msg{max-width:90%;padding:12px 14px;border-radius:13px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#1c3b30;align-self:flex-start}.user{background:#286846;align-self:flex-end}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.chatform input{min-width:0;flex:1;background:#071b17;border:1px solid #345647;color:white;padding:13px;border-radius:10px;font-size:15px}.chatform button{background:var(--green);border:0;border-radius:10px;padding:0 18px;font-weight:bold}
+.chat{background:var(--panel);border:1px solid #315342;border-radius:18px;overflow:hidden}.chathead{padding:17px;background:#14382a;color:var(--green);font-weight:bold}.messages{height:310px;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:12px}.msg{max-width:90%;padding:12px 14px;border-radius:13px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#1c3b30;align-self:flex-start}.user{background:#286846;align-self:flex-end}.chatform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.chatform input{min-width:0;flex:1;background:#071b17;border:1px solid #345647;color:white;padding:13px;border-radius:10px;font-size:15px}.chatform button{background:var(--green);border:0;border-radius:10px;padding:0 16px;font-weight:bold;cursor:pointer}
+.msg.bot{white-space:normal}
+.msg.bot .answer-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .code-wrap{margin:10px 0;background:#071b17;border:1px solid #426552;border-radius:10px;overflow:hidden}
+.msg .code-head{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#17382e;color:#bcebd0;font-size:11px}
+.msg .copy-code{border:0;border-radius:7px;padding:6px 9px;background:#65e6a1;color:#062016;font-weight:bold;cursor:pointer}
+.msg pre{margin:0;padding:12px;overflow:auto;white-space:pre;font-size:12px;line-height:1.55;color:#e7fff0}
+.msg .speak-answer{margin-top:9px;border:1px solid #426552;border-radius:8px;padding:7px 10px;background:#17382e;color:#eafff1;cursor:pointer;font-size:12px}
+#voiceInput{min-width:46px}
+#voiceInput.listening{background:#ffcf70;color:#241600}
 footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.9}
 @media(max-width:650px){header{align-items:flex-start;flex-direction:column}nav{width:100%;padding-bottom:3px}.grid{grid-template-columns:1fr}.hero{padding-top:45px}.stats{grid-template-columns:1fr 1fr}section{padding-top:35px;padding-bottom:35px}}
 </style>
@@ -115,7 +124,8 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
       <div class="msg bot">Привет! Я ALMATY AI. 🚇 Могу объяснить, что такое LRT, рассказать о метро и помочь придумать решения транспортных проблем. Что тебя интересует?</div>
     </div>
     <form class="chatform" id="chatForm">
-      <input id="question" placeholder="Напиши свой вопрос..." aria-label="Твой вопрос" maxlength="1000" required>
+      <input id="question" placeholder="Напиши или надиктуй вопрос..." aria-label="Твой вопрос" maxlength="1000" required>
+      <button type="button" id="voiceInput" aria-label="Голосовой ввод" title="Голосовой ввод">🎙️</button>
       <button type="submit" aria-label="Отправить вопрос">➤</button>
     </form>
   </div>
@@ -143,30 +153,65 @@ function addMessage(text,type){
   el.textContent=text;
   messages.appendChild(el);
   messages.scrollTop=messages.scrollHeight;
+  return el;
 }
+function renderAnswer(el, raw){
+  el.replaceChildren();
+  const answer=document.createElement("div");
+  answer.className="answer-text";
+  // Preserve Gemini's returned wording and code fences; render fenced code as copyable blocks.
+  const chunks=String(raw).split(/```/);
+  chunks.forEach((chunk,index)=>{
+    if(index%2===1){
+      const firstBreak=chunk.indexOf("\n");
+      const language=firstBreak>=0?chunk.slice(0,firstBreak).trim():"";
+      const code=firstBreak>=0?chunk.slice(firstBreak+1):chunk;
+      const wrap=document.createElement("div");wrap.className="code-wrap";
+      const head=document.createElement("div");head.className="code-head";
+      const label=document.createElement("span");label.textContent=language||"КОД";
+      const copy=document.createElement("button");copy.className="copy-code";copy.type="button";copy.textContent="Копировать";
+      copy.addEventListener("click",async()=>{
+        try{await navigator.clipboard.writeText(code);copy.textContent="Скопировано ✓";}
+        catch(e){const ta=document.createElement("textarea");ta.value=code;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();copy.textContent="Скопировано ✓";}
+        setTimeout(()=>copy.textContent="Копировать",1600);
+      });
+      const pre=document.createElement("pre");const codeEl=document.createElement("code");codeEl.textContent=code;pre.appendChild(codeEl);
+      head.append(label,copy);wrap.append(head,pre);answer.appendChild(wrap);
+    }else if(chunk){
+      const p=document.createElement("div");p.textContent=chunk;answer.appendChild(p);
+    }
+  });
+  el.appendChild(answer);
+  const speak=document.createElement("button");speak.className="speak-answer";speak.type="button";speak.textContent="🔊 Озвучить ответ";
+  speak.addEventListener("click",()=>{
+    if(!("speechSynthesis" in window)){speak.textContent="Озвучка не поддерживается";return;}
+    speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(String(raw).replace(/```[\s\S]*?```/g,"Блок кода."));
+    utterance.lang="ru-RU";utterance.rate=1;
+    speechSynthesis.speak(utterance);speak.textContent="🔊 Ответ озвучивается";
+    utterance.onend=()=>speak.textContent="🔊 Озвучить ответ";
+  });
+  el.appendChild(speak);
+}
+const mic=document.getElementById("voiceInput");
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+  const recognition=new SpeechRecognition();recognition.lang="ru-RU";recognition.interimResults=false;recognition.maxAlternatives=1;
+  mic.addEventListener("click",()=>{try{recognition.start();mic.classList.add("listening");mic.textContent="🎙️";}catch(e){}});
+  recognition.onresult=e=>{input.value=(input.value+" "+e.results[0][0].transcript).trim();};
+  recognition.onend=()=>{mic.classList.remove("listening");mic.textContent="🎙️";};
+  recognition.onerror=()=>{mic.classList.remove("listening");mic.textContent="🎙️";};
+}else{mic.title="Голосовой ввод не поддерживается этим браузером";mic.addEventListener("click",()=>alert("Голосовой ввод не поддерживается. Попробуй Chrome на Android."));}
 form.addEventListener("submit",async event=>{
   event.preventDefault();
-  const message=input.value.trim();
-  if(!message)return;
-  addMessage(message,"user");
-  input.value="";
-  const waiting=document.createElement("div");
-  waiting.className="msg bot";
-  waiting.textContent="ALMATY AI думает...";
-  messages.appendChild(waiting);
-  messages.scrollTop=messages.scrollHeight;
+  const message=input.value.trim();if(!message)return;
+  addMessage(message,"user");input.value="";
+  const waiting=addMessage("ALMATY AI думает...","bot");
   try{
-    const response=await fetch("/api/chat",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message})
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"Ошибка сервера");
-    waiting.textContent=data.reply||"Пустой ответ от AI.";
-  }catch(error){
-    waiting.textContent="Не удалось подключиться к AI. Проверь публикацию на Vercel и настройку API-ключа. "+error.message;
-  }
+    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Ошибка сервера");
+    renderAnswer(waiting,data.reply||"Пустой ответ от AI.");
+  }catch(error){waiting.textContent="Не удалось подключиться к AI. "+error.message;}
   messages.scrollTop=messages.scrollHeight;
 });
 </script>
@@ -361,395 +406,45 @@ form.addEventListener("submit",async event=>{
 <script type="module">
 import * as THREE from "https://esm.sh/three@0.170.0";
 import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
-
-const container = document.getElementById("lrt-canvas");
-const loading = document.getElementById("lrt-loading");
-
-try {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9bc9e5);
-  scene.fog = new THREE.Fog(0x9bc9e5, 75, 155);
-
-  const camera = new THREE.PerspectiveCamera(
-    48, container.clientWidth / container.clientHeight, 0.1, 300
-  );
-  camera.position.set(34, 27, 38);
-
-  const renderer = new THREE.WebGLRenderer({
-    antialias:true,
-    powerPreference:"high-performance"
-  });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
-  renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  container.appendChild(renderer.domElement);
-
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0,5,0);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
-  controls.minDistance = 12;
-  controls.maxDistance = 85;
-  controls.maxPolarAngle = Math.PI / 2.05;
-
-  scene.add(new THREE.HemisphereLight(0xffffff,0x667788,2));
-
-  const sun = new THREE.DirectionalLight(0xffffff,2.4);
-  sun.position.set(-30,55,25);
-  sun.castShadow = true;
-  scene.add(sun);
-
-  // Земля
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(200,200),
-    new THREE.MeshStandardMaterial({color:0x91a98a})
-  );
-  ground.rotation.x = -Math.PI/2;
-  ground.position.y = -0.25;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // Горы Алматы
-  for(let i=0;i<13;i++){
-    const h = 12 + Math.random()*15;
-    const mountain = new THREE.Mesh(
-      new THREE.ConeGeometry(8+Math.random()*7,h,5),
-      new THREE.MeshStandardMaterial({
-        color:i%3===0?0x879caa:0x718b83,
-        flatShading:true
-      })
-    );
-    mountain.position.set(
-      -65+i*11,
-      h/2-1,
-      -65-Math.random()*8
-    );
-    mountain.scale.z = 0.65;
-    scene.add(mountain);
-  }
-
-  // Дороги
-  function road(x,z,w,d){
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(w,0.12,d),
-      new THREE.MeshStandardMaterial({color:0x444d56})
-    );
-    m.position.set(x,0,z);
-    scene.add(m);
-  }
-  road(0,0,190,8);
-  road(0,25,190,5);
-  road(0,-27,190,5);
-  road(0,0,7,190);
-  road(35,0,5,190);
-  road(-38,0,5,190);
-
-  // Разметка
-  const lineMat = new THREE.MeshBasicMaterial({color:0xe6e1c8});
-  for(let x=-85;x<90;x+=9){
-    const line = new THREE.Mesh(
-      new THREE.BoxGeometry(4,0.025,0.17),lineMat
-    );
-    line.position.set(x,0.08,0);
-    scene.add(line);
-  }
-
-  // Здания
-  const buildingColors = [
-    0xd0d5d9,0xb5c4ce,0xd8c6ad,
-    0x9eabb8,0xc5cbd0,0xaaaeb8
-  ];
-
-  for(let x=-65;x<=65;x+=9){
-    for(let z=-52;z<=52;z+=11){
-      if(Math.abs(z)<10 || Math.abs(x)<10) continue;
-
-      const h=5+Math.random()*19;
-      const w=4+Math.random()*3;
-
-      const building = new THREE.Mesh(
-        new THREE.BoxGeometry(w,h,5+Math.random()*3),
-        new THREE.MeshStandardMaterial({
-          color:buildingColors[
-            Math.floor(Math.random()*buildingColors.length)
-          ]
-        })
-      );
-      building.position.set(x,h/2,z);
-      building.castShadow=true;
-      building.receiveShadow=true;
-      scene.add(building);
-
-      // Окна
-      const windows = new THREE.Mesh(
-        new THREE.BoxGeometry(w*0.78,h*0.7,0.08),
-        new THREE.MeshBasicMaterial({color:0x8fc7db})
-      );
-      windows.position.set(x,h/2,z+2.56);
-      scene.add(windows);
-    }
-  }
-
-  // Деревья
-  for(let i=0;i<65;i++){
-    const x=(Math.random()-.5)*130;
-    const z=(Math.random()-.5)*110;
-    if(Math.abs(x)<12 || Math.abs(z)<10) continue;
-
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(.17,.25,1.8,6),
-      new THREE.MeshStandardMaterial({color:0x70523a})
-    );
-    trunk.position.set(x,.9,z);
-    scene.add(trunk);
-
-    const leaves = new THREE.Mesh(
-      new THREE.SphereGeometry(1.3,7,6),
-      new THREE.MeshStandardMaterial({color:0x347c4b})
-    );
-    leaves.position.set(x,2.3,z);
-    leaves.scale.y=1.3;
-    scene.add(leaves);
-  }
-
-  // Маршрут эстакады
-  const routePoints = [
-    new THREE.Vector3(-25,6.5,-17),
-    new THREE.Vector3(-13,6.5,-25),
-    new THREE.Vector3(10,6.5,-25),
-    new THREE.Vector3(25,6.5,-12),
-    new THREE.Vector3(25,6.5,12),
-    new THREE.Vector3(10,6.5,25),
-    new THREE.Vector3(-15,6.5,23),
-    new THREE.Vector3(-27,6.5,7)
-  ];
-
-  const route = new THREE.CatmullRomCurve3(
-    routePoints,true,"catmullrom",0.3
-  );
-
-  // Бетонная эстакада
-  const deck = new THREE.Mesh(
-    new THREE.TubeGeometry(route,300,0.8,12,true),
-    new THREE.MeshStandardMaterial({
-      color:0xb8c3ca,
-      roughness:.85
-    })
-  );
-  deck.castShadow=true;
-  scene.add(deck);
-
-  // Поддерживающие колонны
-  for(let i=0;i<40;i++){
-    const p=route.getPointAt(i/40);
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(.32,.48,6,8),
-      new THREE.MeshStandardMaterial({color:0x929fa8})
-    );
-    pillar.position.set(p.x,3.1,p.z);
-    pillar.castShadow=true;
-    scene.add(pillar);
-  }
-
-  // Станции
-  for(let i=0;i<4;i++){
-    const p=route.getPointAt(i/4);
-    const platform = new THREE.Mesh(
-      new THREE.BoxGeometry(7,.35,3),
-      new THREE.MeshStandardMaterial({color:0xe2e9ed})
-    );
-    platform.position.set(p.x,7.15,p.z);
-    scene.add(platform);
-
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(7,.25,3.5),
-      new THREE.MeshStandardMaterial({
-        color:0x2c8db1,
-        metalness:.4,
-        roughness:.3
-      })
-    );
-    roof.position.set(p.x,9.5,p.z);
-    scene.add(roof);
-
-    const marker = new THREE.Mesh(
-      new THREE.SphereGeometry(.55,16,12),
-      new THREE.MeshStandardMaterial({
-        color:0x21d6ff,
-        emissive:0x087b9b
-      })
-    );
-    marker.position.set(p.x,10.2,p.z);
-    scene.add(marker);
-  }
-
-  // Создание одного вагона
-  function createCar(){
-    const car = new THREE.Group();
-
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6,1.45,5.5),
-      new THREE.MeshStandardMaterial({
-        color:0xe9edf0,
-        metalness:.45,
-        roughness:.3
-      })
-    );
-    body.position.y=.95;
-    body.castShadow=true;
-    car.add(body);
-
-    // Красная полоса
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(2.63,.28,5.52),
-      new THREE.MeshStandardMaterial({color:0xd92e42})
-    );
-    stripe.position.set(0,.7,0);
-    car.add(stripe);
-
-    // Верхняя крыша
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(2.45,.15,5.1),
-      new THREE.MeshStandardMaterial({color:0xb7c6ce})
-    );
-    roof.position.y=1.73;
-    car.add(roof);
-
-    // Боковые окна
-    for(let side of [-1,1]){
-      for(let i=0;i<5;i++){
-        const win = new THREE.Mesh(
-          new THREE.BoxGeometry(.055,.68,.72),
-          new THREE.MeshStandardMaterial({
-            color:0x163b55,
-            metalness:.5,
-            roughness:.15
-          })
-        );
-        win.position.set(
-          side*1.315,1.15,-1.85+i*.9
-        );
-        car.add(win);
-      }
-    }
-
-    // Переднее стекло
-    const front = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1,.72,.07),
-      new THREE.MeshStandardMaterial({
-        color:0x173d56,
-        metalness:.5,
-        roughness:.12
-      })
-    );
-    front.position.set(0,1.23,2.77);
-    car.add(front);
-
-    // Фары
-    for(let x of [-.85,.85]){
-      const lamp = new THREE.Mesh(
-        new THREE.SphereGeometry(.13,12,8),
-        new THREE.MeshBasicMaterial({color:0xfff1b4})
-      );
-      lamp.position.set(x,.8,2.82);
-      car.add(lamp);
-    }
-
-    // Колёса
-    for(let x of [-1,1]){
-      for(let z of [-1.8,1.8]){
-        const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(.34,.34,.2,16),
-          new THREE.MeshStandardMaterial({color:0x252a30})
-        );
-        wheel.rotation.z=Math.PI/2;
-        wheel.position.set(x,.35,z);
-        car.add(wheel);
-      }
-    }
-    return car;
-  }
-
-  const cars = [createCar(),createCar(),createCar()];
-  cars.forEach(c=>scene.add(c));
-
-  // Движение поезда
-  let progress=0;
-  let playing=true;
-  const speed=.025;
-
-  function updateTrain(delta){
-    if(playing){
-      progress=(progress+delta*speed)%1;
-    }
-
-    cars.forEach((car,i)=>{
-      const t=(progress-i*.035+1)%1;
-      const pos=route.getPointAt(t);
-      const tangent=route.getTangentAt(t).normalize();
-
-      car.position.copy(pos);
-      car.position.y+=.95;
-      car.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0,0,1),tangent
-      );
-    });
-  }
-
-  // Управление
-  const playButton=document.getElementById("lrt-play");
-  const status=document.getElementById("lrt-status");
-
-  playButton.addEventListener("click",()=>{
-    playing=!playing;
-    playButton.textContent=playing?"Ⅱ Пауза":"▶ Продолжить";
-    status.textContent=playing?"Движется":"Остановлен";
-  });
-
-  document.getElementById("lrt-restart").addEventListener("click",()=>{
-    progress=0;
-    playing=true;
-    playButton.textContent="Ⅱ Пауза";
-    status.textContent="Движется";
-  });
-
-  document.getElementById("lrt-camera").addEventListener("click",()=>{
-    camera.position.set(34,27,38);
-    controls.target.set(0,5,0);
-    controls.update();
-  });
-
-  // Анимация
-  const clock=new THREE.Clock();
-
-  function animate(){
-    requestAnimationFrame(animate);
-    const delta=Math.min(clock.getDelta(),.05);
-    updateTrain(delta);
-    controls.update();
-    renderer.render(scene,camera);
-  }
-
-  // Размеры экрана
-  const resizeObserver=new ResizeObserver(()=>{
-    const w=container.clientWidth;
-    const h=container.clientHeight;
-    if(!w||!h) return;
-    camera.aspect=w/h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w,h);
-  });
-  resizeObserver.observe(container);
-
-  loading.style.display="none";
-  animate();
-
-} catch(error) {
-  console.error("LRT 3D error:",error);
-  loading.textContent="Не удалось загрузить 3D. Обнови страницу.";
-}
+const container=document.getElementById("lrt-canvas");
+const loading=document.getElementById("lrt-loading");
+try{
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,100,230);
+ const camera=new THREE.PerspectiveCamera(48,container.clientWidth/container.clientHeight,.1,400);camera.position.set(65,52,72);
+ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(container.clientWidth,container.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(renderer.domElement);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(-5,3,0);controls.enableDamping=true;controls.minDistance=15;controls.maxDistance=170;controls.maxPolarAngle=Math.PI/2.05;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x687b70,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-40,80,35);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,220),new THREE.MeshStandardMaterial({color:0x91a98a}));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
+ // Schematic city orientation: west is left, east is right, north is toward the top of the scene.
+ for(let i=0;i<12;i++){const h=15+Math.random()*20;const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*9,h,5),new THREE.MeshStandardMaterial({color:0x829b91,flatShading:true}));m.position.set(-105+i*19,h/2-1,-105);m.scale.z=.55;scene.add(m);}
+ function road(x,z,w,d){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.13,d),new THREE.MeshStandardMaterial({color:0x424b53}));o.position.set(x,.02,z);scene.add(o);}
+ road(-5,0,225,12);road(-5,34,225,8);road(-5,-35,225,8);road(-48,-8,10,120);road(53,-8,10,120);
+ const colors=[0xd0d5d9,0xb5c4ce,0xd8c6ad,0x9eabb8,0xc5cbd0];
+ for(let x=-105;x<=95;x+=13)for(let z=-75;z<=75;z+=14){if(Math.abs(z)<12||Math.abs(x+48)<12||Math.abs(x-53)<12)continue;const h=7+Math.random()*25,w=5+Math.random()*4;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,7+Math.random()*4),new THREE.MeshStandardMaterial({color:colors[Math.floor(Math.random()*colors.length)]}));b.position.set(x,h/2,z);scene.add(b);}
+ for(let i=0;i<75;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*150;if(Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,6),new THREE.MeshStandardMaterial({color:0x70523a}));trunk.position.set(x,.85,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,6),new THREE.MeshStandardMaterial({color:0x347c4b}));crown.position.set(x,2.1,z);crown.scale.y=1.25;scene.add(crown);}
+ // Officially described corridor: depot in Alatau industrial zone -> B. Momyshuly -> Tole bi eastbound -> Abylai Khan northbound -> Almaty-2 / Raiymbek Batyr interchange.
+ // Geometry is a schematic representation of street corridors, not survey-grade GIS coordinates.
+ const pts=[new THREE.Vector3(-88,0,52),new THREE.Vector3(-66,0,52),new THREE.Vector3(-48,0,52),new THREE.Vector3(-48,0,30),new THREE.Vector3(-48,0,8),new THREE.Vector3(-48,0,0),new THREE.Vector3(-25,0,0),new THREE.Vector3(0,0,0),new THREE.Vector3(25,0,0),new THREE.Vector3(53,0,0),new THREE.Vector3(53,0,-20),new THREE.Vector3(53,0,-43),new THREE.Vector3(53,0,-62)];
+ const route=new THREE.CatmullRomCurve3(pts,false,"centripetal");
+ function offsetCurve(curve,offset){const arr=[];for(let i=0;i<=100;i++){const t=i/100,p=curve.getPointAt(t),v=curve.getTangentAt(t);arr.push(new THREE.Vector3(p.x-v.z*offset,.16,p.z+v.x*offset));}return new THREE.CatmullRomCurve3(arr,false,"centripetal");}
+ const trackA=offsetCurve(route,-1.25),trackB=offsetCurve(route,1.25);
+ for(const tr of [trackA,trackB]){const ballast=new THREE.Mesh(new THREE.TubeGeometry(tr,400,.55,8,false),new THREE.MeshStandardMaterial({color:0x8d9699}));scene.add(ballast);const railMat=new THREE.MeshStandardMaterial({color:0x58636b,metalness:.65,roughness:.3});for(const side of [-.42,.42]){const rail=new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(tr,side),400,.075,6,false),railMat);scene.add(rail);}}
+ // cross sleepers on both tracks
+ const sleeperMat=new THREE.MeshStandardMaterial({color:0x6c7478});for(let i=0;i<150;i++){const t=i/150;for(const tr of [trackA,trackB]){const p=tr.getPointAt(t),v=tr.getTangentAt(t);const sl=new THREE.Mesh(new THREE.BoxGeometry(1.35,.12,.24),sleeperMat);sl.position.set(p.x,.12,p.z);sl.rotation.y=-Math.atan2(v.z,v.x);scene.add(sl);}}
+ // Platforms and 34 schematic stop markers (not official station names/coordinates).
+ const stationMat=new THREE.MeshStandardMaterial({color:0x2c8db1,metalness:.25,roughness:.4});
+ for(let i=0;i<34;i++){const t=i/33,p=route.getPointAt(t);const side=i%2?1:-1;const platform=new THREE.Mesh(new THREE.BoxGeometry(2.2,.28,5.8),new THREE.MeshStandardMaterial({color:0xe2e9ed}));platform.position.set(p.x+side*4,.18,p.z);scene.add(platform);const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2.4,.18),stationMat);post.position.set(p.x+side*4,1.5,p.z);scene.add(post);const sign=new THREE.Mesh(new THREE.BoxGeometry(1.6,.65,.12),new THREE.MeshBasicMaterial({color:0x123f57}));sign.position.set(p.x+side*4,2.75,p.z);scene.add(sign);}
+ // Train carriages
+ function makeCar(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:.35,roughness:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.45,5.3),mat);body.position.y=1.05;g.add(body);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.28,.25,5.32),new THREE.MeshStandardMaterial({color:0xd92e42}));stripe.position.y=.82;g.add(stripe);for(const side of [-1,1])for(let j=0;j<5;j++){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.65,.75),new THREE.MeshStandardMaterial({color:0x163b55,metalness:.4}));win.position.set(side*1.13,1.22,-1.85+j*.9);g.add(win);}const front=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,.07),new THREE.MeshStandardMaterial({color:0x173d56,metalness:.35}));front.position.set(0,1.25,2.67);g.add(front);for(const x of [-.75,.75]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xfff1b4}));lamp.position.set(x,.9,2.7);g.add(lamp);}return g;}
+ const trains=[];for(let i=0;i<4;i++){const train=new THREE.Group();for(let c=0;c<3;c++){const car=makeCar();car.position.z=-c*5.7;train.add(car);}scene.add(train);trains.push({group:train,track:i%2?trackB:trackA,progress:(i/4),direction:i%2?-1:1});}
+ let playing=true;const play=document.getElementById("lrt-play"),status=document.getElementById("lrt-status");
+ function update(delta){if(playing)for(const train of trains){train.progress+=delta*.018*train.direction;if(train.progress>1)train.progress=0;if(train.progress<0)train.progress=1;const p=train.track.getPointAt(Math.max(0,Math.min(1,train.progress)));const tangent=train.track.getTangentAt(Math.max(0,Math.min(1,train.progress))).multiplyScalar(train.direction);train.group.position.set(p.x,0,p.z);train.group.rotation.y=Math.atan2(tangent.x,tangent.z);}}
+ play.addEventListener("click",()=>{playing=!playing;play.textContent=playing?"Ⅱ Пауза":"▶ Продолжить";status.textContent=playing?"Движутся 4 поезда":"Остановлены";});
+ document.getElementById("lrt-restart").addEventListener("click",()=>{trains.forEach((t,i)=>t.progress=i/4);playing=true;play.textContent="Ⅱ Пауза";status.textContent="Движутся 4 поезда";});
+ document.getElementById("lrt-camera").addEventListener("click",()=>{camera.position.set(65,52,72);controls.target.set(-5,3,0);controls.update();});
+ const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};new ResizeObserver(resize).observe(container);
+ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);update(Math.min(clock.getDelta(),.05));controls.update();renderer.render(scene,camera);}loading.style.display="none";status.textContent="Движутся 4 поезда";animate();
+}catch(error){console.error("LRT 3D error",error);loading.textContent="Не удалось загрузить 3D. Обнови страницу.";}
 </script>
 <script>
 window.setTimeout(function () {
