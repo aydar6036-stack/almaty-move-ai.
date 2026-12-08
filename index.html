@@ -230,25 +230,42 @@ const PROFANITY_TERMS=[
   "боқ","боқтық","сұмырай","боқмұрын","көт","қотақ","иттіңбаласы",
   "boq","qotaq","kotak"
 ];
+function moderationEditDistance(a,b){
+  if(Math.abs(a.length-b.length)>1)return 2;
+  let i=0,j=0,edits=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;continue;}
+    edits++;
+    if(edits>1)return edits;
+    if(a.length>b.length)i++;
+    else if(b.length>a.length)j++;
+    else{i++;j++;}
+  }
+  if(i<a.length||j<b.length)edits++;
+  return edits;
+}
 function detectProfanity(value){
   const normalized=normalizeForModeration(value);
-  // Remove punctuation/symbols inside each whitespace-separated word, so e.g.
-  // "е.б.а.н*у.т.ы.й" is compared as one normalized word.
   const words=normalized.split(/\s+/).map(w=>w.replace(/[^\p{L}\p{N}]/gu,"").replace(/(.)\1{2,}/gu,"$1$1")).filter(Boolean);
+  if(!words.length)return false;
   const joined=words.join("");
-  const compactTerms=PROFANITY_TERMS.map(t=>normalizeForModeration(t).replace(/[^\p{L}\p{N}]/gu,""));
-  if(compactTerms.some(term=>term.length>=3 && words.some(word=>word===term || word.startsWith(term))))return true;
-  // Also recognize a word split into single-letter chunks: "е б а н у т ы й".
-  let run="";
-  const runs=[];
-  for(const word of words){
-    if(word.length===1)run+=word;
-    else{if(run)runs.push(run);run="";}
+  const terms=PROFANITY_TERMS.map(t=>normalizeForModeration(t).replace(/[^\p{L}\p{N}]/gu,"")).filter(t=>t.length>=3);
+  if(terms.some(term=>words.some(word=>word===term||word.startsWith(term))))return true;
+  // Match words split into separate letters, with punctuation or spaces between them.
+  if(terms.some(term=>term.length>=4&&joined.includes(term)))return true;
+  // Allow one missing/changed character only for longer, distinctive terms.
+  // This catches heavily shortened spellings while limiting false positives.
+  for(const term of terms){
+    if(term.length<6)continue;
+    const min=Math.max(5,term.length-1);
+    const max=term.length+1;
+    for(let n=min;n<=max;n++){
+      for(let i=0;i+n<=joined.length;i++){
+        if(moderationEditDistance(term,joined.slice(i,i+n))<=1)return true;
+      }
+    }
   }
-  if(run)runs.push(run);
-  if(compactTerms.some(term=>term.length>=3 && runs.some(r=>r.includes(term))))return true;
-  // Check joined text only for longer, distinctive terms to reduce accidental matches.
-  return compactTerms.some(term=>term.length>=5 && joined.includes(term));
+  return false;
 }
 form.addEventListener("submit",async event=>{
   event.preventDefault();
