@@ -206,33 +206,49 @@ if(SpeechRecognition){
 // characters, separators and repeated letters before checking a compact word list.
 function normalizeForModeration(value){
   const lookalikes={
-    "а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","к":"k","м":"m","т":"t","в":"b","н":"h",
-    "ё":"e","ұ":"u","қ":"k","ғ":"g","ң":"n"
+    "а":"a","е":"e","ё":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","ї":"i","к":"k","м":"m","т":"t","в":"b","н":"h",
+    "ұ":"u","ү":"u","қ":"k","ғ":"g","ң":"n","ә":"a","ө":"o",
+    "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"
   };
   let s=String(value).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"");
   s=Array.from(s,ch=>lookalikes[ch]||ch).join("");
-  // Keep letters and digits; punctuation, spaces and emoji become separators.
-  s=s.replace(/[^\p{L}\p{N}]+/gu," ");
-  return s.trim().replace(/(.)\1{2,}/gu,"$1$1");
+  return s;
 }
 const PROFANITY_TERMS=[
   // Russian and common transliterations
-  "бля","бляд","блять","сука","сук","хуй","хуе","хуя","пизд","еба","ебл","ёб","нахуй","мудак","долбоеб",
-  "blya","blyat","suka","suk","hui","huy","pizd","ebat","yebat","nahuy","mudak",
+  "бля","бляд","блять","сука","сук","хуй","хуе","хуя","пизд","еба","ебл","ебан","ёб","нахуй","мудак","долбоеб","залуп",
+  "blya","blyat","suka","huy","hui","pizd","ebat","yebat","eban","nahuy","mudak",
   // English
   "fuck","fucking","motherfucker","shit","bullshit","bitch","asshole","bastard","dickhead","wtf",
-  // Kazakh / common regional forms and transliterations
-  "боқ","боқтық","сұмырай","боқмұрын","көт","қотақ","иттің баласы",
-  "boq","bot","kotak","qotaq"
+  // Spanish and Portuguese
+  "mierda","joder"," coño","puta","puto","caralho","porra","foda","foder",
+  // French, German and Italian
+  "merde","putain","connard","scheisse","arschloch","ficken","fotze","stronzo","cazzo","vaffanculo",
+  // Polish and Turkish
+  "kurwa","chuj","pierd","jebac","sik","amk","orospu","siktir","bok",
+  // Kazakh and common regional forms
+  "боқ","боқтық","сұмырай","боқмұрын","көт","қотақ","иттіңбаласы",
+  "boq","qotaq","kotak"
 ];
 function detectProfanity(value){
   const normalized=normalizeForModeration(value);
-  if(!normalized)return false;
-  const tokens=normalized.split(/\s+/);
-  return PROFANITY_TERMS.some(term=>{
-    const t=normalizeForModeration(term);
-    return tokens.some(token=>token===t || (t.length>=4 && token.startsWith(t)));
-  });
+  // Remove punctuation/symbols inside each whitespace-separated word, so e.g.
+  // "е.б.а.н*у.т.ы.й" is compared as one normalized word.
+  const words=normalized.split(/\s+/).map(w=>w.replace(/[^\p{L}\p{N}]/gu,"").replace(/(.)\1{2,}/gu,"$1$1")).filter(Boolean);
+  const joined=words.join("");
+  const compactTerms=PROFANITY_TERMS.map(t=>normalizeForModeration(t).replace(/[^\p{L}\p{N}]/gu,""));
+  if(compactTerms.some(term=>term.length>=3 && words.some(word=>word===term || word.startsWith(term))))return true;
+  // Also recognize a word split into single-letter chunks: "е б а н у т ы й".
+  let run="";
+  const runs=[];
+  for(const word of words){
+    if(word.length===1)run+=word;
+    else{if(run)runs.push(run);run="";}
+  }
+  if(run)runs.push(run);
+  if(compactTerms.some(term=>term.length>=3 && runs.some(r=>r.includes(term))))return true;
+  // Check joined text only for longer, distinctive terms to reduce accidental matches.
+  return compactTerms.some(term=>term.length>=5 && joined.includes(term));
 }
 form.addEventListener("submit",async event=>{
   event.preventDefault();
