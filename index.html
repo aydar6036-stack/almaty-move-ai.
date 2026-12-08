@@ -221,7 +221,7 @@ form.addEventListener("submit",async event=>{
     <div>
       <span class="lrt-tag">ALMATY MOVE AI / 3D EXPERIENCE</span>
       <h2>LRT Алматы</h2>
-      <p>Интерактивная концепция лёгкорельсового транспорта</p>
+      <p>Наземный LRT: рельсы, платформы и посадка пассажиров</p>
     </div>
     <span class="lrt-live">● 3D SIMULATION</span>
   </div>
@@ -254,8 +254,7 @@ form.addEventListener("submit",async event=>{
     </div>
   </div>
   <p class="lrt-note">
-    Демонстрационная визуализация. Маршрут и внешний вид поезда
-    являются концепцией, а не официальным проектом.
+    Демонстрационная 3D-модель: поезд движется по наземным рельсам, а платформы показывают места посадки. Расположение зданий, дорог и остановок схематичное, не является точной картой официального проекта.
   </p>
 </section>
 
@@ -420,8 +419,8 @@ try{
  function road(x,z,w,d){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.13,d),new THREE.MeshStandardMaterial({color:0x424b53}));o.position.set(x,.02,z);scene.add(o);}
  road(-5,0,225,12);road(-5,34,225,8);road(-5,-35,225,8);road(-48,-8,10,120);road(53,-8,10,120);
  const colors=[0xd0d5d9,0xb5c4ce,0xd8c6ad,0x9eabb8,0xc5cbd0];
- for(let x=-105;x<=95;x+=13)for(let z=-75;z<=75;z+=14){if(Math.abs(z)<12||Math.abs(x+48)<12||Math.abs(x-53)<12)continue;const h=7+Math.random()*25,w=5+Math.random()*4;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,7+Math.random()*4),new THREE.MeshStandardMaterial({color:colors[Math.floor(Math.random()*colors.length)]}));b.position.set(x,h/2,z);scene.add(b);}
- for(let i=0;i<75;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*150;if(Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,6),new THREE.MeshStandardMaterial({color:0x70523a}));trunk.position.set(x,.85,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,6),new THREE.MeshStandardMaterial({color:0x347c4b}));crown.position.set(x,2.1,z);crown.scale.y=1.25;scene.add(crown);}
+ for(let x=-105;x<=95;x+=13)for(let z=-75;z<=75;z+=14){const onRoad=Math.abs(z)<12||Math.abs(z-34)<9||Math.abs(z+35)<9||Math.abs(x+48)<12||Math.abs(x-53)<12;if(onRoad)continue;const h=7+Math.random()*25,w=5+Math.random()*4,depth=7+Math.random()*4;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),new THREE.MeshStandardMaterial({color:colors[Math.floor(Math.random()*colors.length)]}));b.position.set(x,h/2,z);scene.add(b);}
+ for(let i=0;i<75;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*150;const inRoadOrTrack=Math.abs(z)<10||Math.abs(z-34)<8||Math.abs(z+35)<8||Math.abs(x+48)<10||Math.abs(x-53)<10;if(inRoadOrTrack)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,6),new THREE.MeshStandardMaterial({color:0x70523a}));trunk.position.set(x,.85,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,6),new THREE.MeshStandardMaterial({color:0x347c4b}));crown.position.set(x,2.1,z);crown.scale.y=1.25;scene.add(crown);}
  // Officially described corridor: depot in Alatau industrial zone -> B. Momyshuly -> Tole bi eastbound -> Abylai Khan northbound -> Almaty-2 / Raiymbek Batyr interchange.
  // Geometry is a schematic representation of street corridors, not survey-grade GIS coordinates.
  const pts=[new THREE.Vector3(-88,0,52),new THREE.Vector3(-66,0,52),new THREE.Vector3(-48,0,52),new THREE.Vector3(-48,0,30),new THREE.Vector3(-48,0,8),new THREE.Vector3(-48,0,0),new THREE.Vector3(-25,0,0),new THREE.Vector3(0,0,0),new THREE.Vector3(25,0,0),new THREE.Vector3(53,0,0),new THREE.Vector3(53,0,-20),new THREE.Vector3(53,0,-43),new THREE.Vector3(53,0,-62)];
@@ -431,11 +430,22 @@ try{
  for(const tr of [trackA,trackB]){const ballast=new THREE.Mesh(new THREE.TubeGeometry(tr,400,.55,8,false),new THREE.MeshStandardMaterial({color:0x8d9699}));scene.add(ballast);const railMat=new THREE.MeshStandardMaterial({color:0x58636b,metalness:.65,roughness:.3});for(const side of [-.42,.42]){const rail=new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(tr,side),400,.075,6,false),railMat);scene.add(rail);}}
  // cross sleepers on both tracks
  const sleeperMat=new THREE.MeshStandardMaterial({color:0x6c7478});for(let i=0;i<150;i++){const t=i/150;for(const tr of [trackA,trackB]){const p=tr.getPointAt(t),v=tr.getTangentAt(t);const sl=new THREE.Mesh(new THREE.BoxGeometry(1.35,.12,.24),sleeperMat);sl.position.set(p.x,.12,p.z);sl.rotation.y=-Math.atan2(v.z,v.x);scene.add(sl);}}
- // Platforms and 34 schematic stop markers (not official station names/coordinates).
+ // 34 compact schematic stop platforms: ground-level boarding areas beside the rails.
  const stationMat=new THREE.MeshStandardMaterial({color:0x2c8db1,metalness:.25,roughness:.4});
- for(let i=0;i<34;i++){const t=i/33,p=route.getPointAt(t);const side=i%2?1:-1;const platform=new THREE.Mesh(new THREE.BoxGeometry(2.2,.28,5.8),new THREE.MeshStandardMaterial({color:0xe2e9ed}));platform.position.set(p.x+side*4,.18,p.z);scene.add(platform);const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2.4,.18),stationMat);post.position.set(p.x+side*4,1.5,p.z);scene.add(post);const sign=new THREE.Mesh(new THREE.BoxGeometry(1.6,.65,.12),new THREE.MeshBasicMaterial({color:0x123f57}));sign.position.set(p.x+side*4,2.75,p.z);scene.add(sign);}
+ const platformMat=new THREE.MeshStandardMaterial({color:0xe2e9ed,roughness:.85});
+ const roofMat=new THREE.MeshStandardMaterial({color:0x1e6174,metalness:.2,roughness:.5});
+ for(let i=0;i<34;i++){
+  const t=i/33,p=route.getPointAt(t),tangent=route.getTangentAt(t).normalize(),side=i%2?1:-1;
+  const nx=tangent.z*side,nz=-tangent.x*side,cx=p.x+nx*4.5,cz=p.z+nz*4.5,angle=Math.atan2(tangent.x,tangent.z);
+  const platform=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,4.2),platformMat);platform.position.set(cx,.18,cz);platform.rotation.y=angle;scene.add(platform);
+  // Small shelter, roof and two supports make the boarding point easy to recognize.
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(3.1,.18,2.7),roofMat);roof.position.set(cx,2.55,cz);roof.rotation.y=angle;scene.add(roof);
+  for(const edge of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.12,2.25,.12),stationMat);support.position.set(cx+nx*1.25,1.35,cz+nz*1.25);scene.add(support);}
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,.12),new THREE.MeshBasicMaterial({color:0x123f57}));sign.position.set(cx,3.05,cz);sign.rotation.y=angle;scene.add(sign);
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(1.25,.16,.38),new THREE.MeshStandardMaterial({color:0x52636a}));bench.position.set(cx-nx*.7,.62,cz-nz*.7);bench.rotation.y=angle;scene.add(bench);
+ }
  // Train carriages
- function makeCar(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:.35,roughness:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.45,5.3),mat);body.position.y=1.05;g.add(body);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.28,.25,5.32),new THREE.MeshStandardMaterial({color:0xd92e42}));stripe.position.y=.82;g.add(stripe);for(const side of [-1,1])for(let j=0;j<5;j++){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.65,.75),new THREE.MeshStandardMaterial({color:0x163b55,metalness:.4}));win.position.set(side*1.13,1.22,-1.85+j*.9);g.add(win);}const front=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,.07),new THREE.MeshStandardMaterial({color:0x173d56,metalness:.35}));front.position.set(0,1.25,2.67);g.add(front);for(const x of [-.75,.75]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xfff1b4}));lamp.position.set(x,.9,2.7);g.add(lamp);}return g;}
+ function makeCar(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:.35,roughness:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.45,5.3),mat);body.position.y=1.05;g.add(body);const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.28,.25,5.32),new THREE.MeshStandardMaterial({color:0xd92e42}));stripe.position.y=.82;g.add(stripe);for(const side of [-1,1])for(let j=0;j<5;j++){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.65,.75),new THREE.MeshStandardMaterial({color:0x163b55,metalness:.4}));win.position.set(side*1.13,1.22,-1.85+j*.9);g.add(win);}const front=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,.07),new THREE.MeshStandardMaterial({color:0x173d56,metalness:.35}));front.position.set(0,1.25,2.67);g.add(front);const bogieMat=new THREE.MeshStandardMaterial({color:0x303a40,metalness:.35,roughness:.65});const bogie=new THREE.Mesh(new THREE.BoxGeometry(1.65,.22,3.5),bogieMat);bogie.position.set(0,.43,0);g.add(bogie);for(const wz of [-1.72,1.72])for(const wx of [-1.02,1.02]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,14),new THREE.MeshStandardMaterial({color:0x252a2e,metalness:.55,roughness:.5}));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.36,wz);g.add(wheel);}for(const x of [-.75,.75]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xfff1b4}));lamp.position.set(x,.9,2.7);g.add(lamp);}return g;}
  const trains=[];for(let i=0;i<4;i++){const train=new THREE.Group();for(let c=0;c<3;c++){const car=makeCar();car.position.z=-c*5.7;train.add(car);}scene.add(train);trains.push({group:train,track:i%2?trackB:trackA,progress:(i/4),direction:i%2?-1:1});}
  let playing=true;const play=document.getElementById("lrt-play"),status=document.getElementById("lrt-status");
  function update(delta){if(playing)for(const train of trains){train.progress+=delta*.018*train.direction;if(train.progress>1)train.progress=0;if(train.progress<0)train.progress=1;const p=train.track.getPointAt(Math.max(0,Math.min(1,train.progress)));const tangent=train.track.getTangentAt(Math.max(0,Math.min(1,train.progress))).multiplyScalar(train.direction);train.group.position.set(p.x,0,p.z);train.group.rotation.y=Math.atan2(tangent.x,tangent.z);}}
