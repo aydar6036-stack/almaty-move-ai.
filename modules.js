@@ -21,9 +21,9 @@ function metric(id,value){const el=$(id);if(el)el.textContent=fmt(value);}
 function canvasSetup(canvas){const dpr=Math.min(window.devicePixelRatio||1,2);const w=canvas.clientWidth||700,h=canvas.clientHeight||260;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return {c,w,h};}
 
 /* SMART TRAFFIC: discrete arrivals, queueing, signal phases and measured event statistics. */
-const traffic={running:false,last:0,acc:0,time:0,phase:0,phaseTime:0,queues:[[],[]],cars:[],spawn:0,served:0,waitTotal:0,waitSamples:0,stops:0,queueSamples:0,queueTotal:0,cycle:0,pedestrianPhase:0};
+const traffic={running:false,last:0,acc:0,time:0,phase:0,phaseTime:0,queues:[[],[]],cars:[],moving:[],spawn:0,served:0,waitTotal:0,waitSamples:0,stops:0,queueSamples:0,queueTotal:0,cycle:0,pedestrianPhase:0};
 function resetTraffic(){
- traffic.time=0;traffic.phase=0;traffic.phaseTime=0;traffic.queues=[[],[]];traffic.cars=[];traffic.spawn=0;traffic.served=0;traffic.waitTotal=0;traffic.waitSamples=0;traffic.stops=0;traffic.queueSamples=0;traffic.queueTotal=0;traffic.cycle=0;drawTraffic();
+ traffic.time=0;traffic.phase=0;traffic.phaseTime=0;traffic.queues=[[],[]];traffic.cars=[];traffic.moving=[];traffic.spawn=0;traffic.served=0;traffic.waitTotal=0;traffic.waitSamples=0;traffic.stops=0;traffic.queueSamples=0;traffic.queueTotal=0;traffic.cycle=0;drawTraffic();
 }
 function drawTraffic(){
  const canvas=$("trafficSimCanvas");if(!canvas)return;const {c,w,h}=canvasSetup(canvas);
@@ -32,7 +32,7 @@ function drawTraffic(){
  c.strokeStyle="#d8d7a4";c.setLineDash([13,12]);c.lineWidth=2;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.moveTo(w/2,0);c.lineTo(w/2,h);c.stroke();c.setLineDash([]);
  const lanes=+$("trafficLanes").value,closed=$("trafficClosed").checked;
  c.fillStyle="#f2cf61";c.font="12px Arial";c.fillText("Север ↑",8,16);c.fillText("Восток →",w-75,h-8);
- for(let i=0;i<traffic.cars.length;i++){const car=traffic.cars[i];c.fillStyle=car.bus?"#e3a94e":"#68b6e5";c.fillRect(car.x-8,car.y-5,car.bus?25:16,10);c.fillStyle="#10251f";c.fillRect(car.x-5,car.y-3,4,3);}
+ for(let i=0;i<traffic.cars.length;i++){const car=traffic.cars[i];c.fillStyle=car.bus?"#e3a94e":"#68b6e5";c.fillRect(car.x-8,car.y-5,car.bus?25:16,10);c.fillStyle="#10251f";c.fillRect(car.x-5,car.y-3,4,3);}\n for(const car of traffic.moving){const x=car.dir===0?w*.5-7:-25+car.progress*(w+50),y=car.dir===0?-20+car.progress*(h+40):h*.5-7;c.fillStyle=car.bus?"#e3a94e":"#68b6e5";c.fillRect(x,y,car.dir===0?14:car.bus?30:20,car.dir===0?car.bus?28:18:14);c.strokeStyle="#e9f6ee";c.lineWidth=1;c.strokeRect(x,y,car.dir===0?14:car.bus?30:20,car.dir===0?car.bus?28:18:14);}
  for(let d=0;d<2;d++){const x=d===0?w*.5-34:w*.5+34,y=d===0?h*.5-34:h*.5+34;c.fillStyle=traffic.phase===d?"#4ce28d":"#e65353";c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.fill();}
  const walking=traffic.phaseTime>5;for(let p=0;p<4;p++){const px=w*.5-22+p*14,py=walking?h*.5-18+((traffic.time*24+p*13)%36):h*.5-48;c.fillStyle=walking?"#ffe18a":"#d9e7df";c.beginPath();c.arc(px,py,4,0,Math.PI*2);c.fill();c.fillRect(px-2,py+4,4,9);}
  c.fillStyle="#d7eee0";c.font="11px Arial";c.fillText("Полос: "+(closed?Math.max(1,lanes-1):lanes),10,h-12);
@@ -51,8 +51,8 @@ function tickTraffic(dt){
  const active=traffic.queues[traffic.phase];
  const discharge=Math.max(1,lanes)*(.55+speed/90)*dt;
  let budget=discharge;
- while(active.length&&budget>=1){const car=active.shift();const wait=traffic.time-car.arrive;traffic.waitTotal+=wait;traffic.waitSamples++;traffic.served++;if(car.stopped){}budget-=1;}
- [0,1].forEach(d=>traffic.queues[d].forEach(car=>{if(!car.stopped){car.stopped=true;traffic.stops++;}}));
+ while(active.length&&budget>=1){const car=active.shift();const wait=traffic.time-car.arrive;traffic.waitTotal+=wait;traffic.waitSamples++;traffic.served++;traffic.moving.push({dir:traffic.phase,progress:0,bus:car.bus});budget-=1;}
+ traffic.moving.forEach(car=>car.progress+=dt*.62);traffic.moving=traffic.moving.filter(car=>car.progress<1);\n [0,1].forEach(d=>traffic.queues[d].forEach(car=>{if(!car.stopped){car.stopped=true;traffic.stops++;}}));
  traffic.queueTotal+=traffic.queues[0].length+traffic.queues[1].length;traffic.queueSamples++;
  traffic.cars=[];
  const {w,h}=canvasSetup($("trafficSimCanvas"));
