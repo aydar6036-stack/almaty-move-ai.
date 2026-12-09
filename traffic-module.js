@@ -126,7 +126,7 @@ function compare(){
  $("cmp").innerHTML='<div class="alx-table-wrap"><table><thead><tr><th>'+words[lang].metric+'</th><th>'+words[lang].fixedCol+'</th><th>'+words[lang].adaptiveCol+'</th><th>'+words[lang].change+'</th></tr></thead><tbody>'+html+'</tbody></table></div><p class="module-note">'+words[lang].simulation+' · Один и тот же поток и seed=17.</p>';
 }
 document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");mode=b.dataset.m;reset();}));
-["flowNS","flowEW","lanesNS","lanesEW","greenSec","yellowSec","pedRate"].forEach(id=>$(id).addEventListener("input",reset));
+["flowNS","flowEW","lanesNS","lanesEW","greenSec","yellowSec"].forEach(id=>$(id).addEventListener("input",reset));
 $("speed").addEventListener("input",()=>{updateLabels();if(timer){stop(false);start();}});
 $("start").addEventListener("click",start);$("reset").addEventListener("click",reset);$("compare").addEventListener("click",compare);
 document.querySelectorAll("[data-alx-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.alxLang)));
