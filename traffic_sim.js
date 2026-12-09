@@ -16,12 +16,12 @@ function createSim(options){
  function beginNextPhase(){state.phase=state.phase==="NS"?"EW":"NS";state.stage="green";state.stageTime=0;setGreenDuration();}
  function arrive(dir,rate){
   state.arrivalAcc[dir]+=Math.max(0,rate)/3600;
-  while(state.arrivalAcc[dir]>=1){state.arrivalAcc[dir]-=1;const car={arrive:state.t,bus:random()<.12,stopped:false};state.queues[dir].push(car);state.arrived++;}
-  if(random()<state.arrivalAcc[dir]){state.arrivalAcc[dir]=0;state.queues[dir].push({arrive:state.t,bus:random()<.12,stopped:false});state.arrived++;}
+  while(state.arrivalAcc[dir]>=1){state.arrivalAcc[dir]-=1;const axis=(dir==="N"||dir==="S")?"NS":"EW";const stopped=state.phase!==axis||state.stage!=="green";const car={arrive:state.t,bus:random()<.12,stopped};if(stopped)state.stops++;state.queues[dir].push(car);state.arrived++;}
+  if(random()<state.arrivalAcc[dir]){state.arrivalAcc[dir]=0;const axis=(dir==="N"||dir==="S")?"NS":"EW";const stopped=state.phase!==axis||state.stage!=="green";if(stopped)state.stops++;state.queues[dir].push({arrive:state.t,bus:random()<.12,stopped});state.arrived++;}
  }
  function serve(axis,lanes){
   if(state.stage!=="green"||state.phase!==axis)return;
-  state.serviceAcc[axis]+=Math.max(1,lanes)*.48;
+  state.serviceAcc[axis]+=Math.max(1,lanes)*.48*2;
   const dirs=axis==="NS"?["N","S"]:["W","E"];
   let turn=state.t%2===0?0:1;
   while(state.serviceAcc[axis]>=1){
@@ -51,7 +51,7 @@ function createSim(options){
   return true;
  }
  function results(){
-  const remaining=all().reduce((n,q)=>n+q.length,0)+state.moving.length;
+  const remaining=all().reduce((n,q)=>n+q.length,0);
   return {arrived:state.arrived,departed:state.departed,avgWaitAll:state.waitSamples?state.waitTotal/state.waitSamples:0,remaining,avgQueueTotal:state.queueSamples?state.queueTotal/state.queueSamples:0,maxQueue:state.maxQueue,maxQueueTotal:state.maxQueueTotal,throughputPerHour:state.t?state.departed/(state.t/3600):0,stops:state.stops};
  }
  function run(){while(step()){}return results();}
