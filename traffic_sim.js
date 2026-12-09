@@ -1,61 +1,101 @@
 (function(global){
 "use strict";
 function createSim(options){
- const params=Object.assign({mode:"fixed",flowNS:600,flowEW:200,lanesNS:1,lanesEW:1,greenSec:30,yellowSec:3,seed:1,durationSec:3600,speed:40},options||{});
- let randomState=(params.seed>>>0)||1;
- const random=()=>{randomState^=randomState<<13;randomState^=randomState>>>17;randomState^=randomState<<5;return (randomState>>>0)/4294967296;};
- const state={t:0,phase:"NS",stage:"green",stageTime:0,greenDuration:params.greenSec,arrived:0,departed:0,waitTotal:0,waitSamples:0,maxQueue:0,maxQueueTotal:0,queueTotal:0,queueSamples:0,queues:{N:[],S:[],W:[],E:[]},moving:[],arrivalAcc:{N:0,S:0,W:0,E:0},serviceAcc:{NS:0,EW:0},stops:0};
- const all=()=>Object.values(state.queues);
- const qNS=()=>state.queues.N.length+state.queues.S.length;
- const qEW=()=>state.queues.W.length+state.queues.E.length;
- function setGreenDuration(){
-  if(params.mode==="fixed"){state.greenDuration=params.greenSec;return;}
-  const own=state.phase==="NS"?qNS():qEW(),other=state.phase==="NS"?qEW():qNS();
-  state.greenDuration=Math.max(10,Math.min(90,params.greenSec+(own-other)*.8));
+ const p=Object.assign({mode:"fixed",flowNS:600,flowEW:300,lanesNS:2,lanesEW:2,greenSec:30,yellowSec:3,seed:17,durationSec:3600,speed:40,pedRate:30},options||{});
+ let seed=(p.seed>>>0)||1;
+ const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
+ const state={
+  t:0,phase:"NS",stage:"green",stageTime:0,greenDuration:p.greenSec,
+  arrived:0,departed:0,waitTotal:0,waitSamples:0,
+  queues:{N:[],S:[],E:[],W:[]},moving:[],
+  arrivalAcc:{N:0,S:0,E:0,W:0},serviceAcc:{N:0,S:0,E:0,W:0},
+  maxQueue:0,maxQueueTotal:0,queueTotal:0,queueSamples:0,
+  pedestrianWaiting:0,pedestriansArrived:0,pedestriansServed:0,
+  lastPedPhase:0,stops:0
+ };
+ const axes={NS:["N","S"],EW:["E","W"]};
+ const queueFor=axis=>axes[axis].reduce((n,d)=>n+state.queues[d].length,0);
+ const queueTotal=()=>Object.values(state.queues).reduce((n,q)=>n+q.length,0);
+ const laneCount=axis=>axis==="NS"?Math.max(1,p.lanesNS):Math.max(1,p.lanesEW);
+ function chooseGreenDuration(axis){
+  if(p.mode!=="adaptive"){state.greenDuration=p.greenSec;return;}
+  const own=queueFor(axis),other=queueFor(axis==="NS"?"EW":"NS");
+  const adjustment=Math.max(-18,Math.min(35,(own-other)*0.09));
+  state.greenDuration=Math.max(12,Math.min(75,p.greenSec+adjustment));
  }
- function beginNextPhase(){state.phase=state.phase==="NS"?"EW":"NS";state.stage="green";state.stageTime=0;setGreenDuration();}
- function arrive(dir,rate){
-  state.arrivalAcc[dir]+=Math.max(0,rate)/3600;
-  while(state.arrivalAcc[dir]>=1){state.arrivalAcc[dir]-=1;const axis=(dir==="N"||dir==="S")?"NS":"EW";const stopped=state.phase!==axis||state.stage!=="green";const car={arrive:state.t,bus:random()<.12,stopped};if(stopped)state.stops++;state.queues[dir].push(car);state.arrived++;}
-  if(random()<state.arrivalAcc[dir]){state.arrivalAcc[dir]=0;const axis=(dir==="N"||dir==="S")?"NS":"EW";const stopped=state.phase!==axis||state.stage!=="green";if(stopped)state.stops++;state.queues[dir].push({arrive:state.t,bus:random()<.12,stopped});state.arrived++;}
+ function addArrival(dir,rate){
+  const acc=state.arrivalAcc[dir]+Math.max(0,rate)/3600;
+  const whole=Math.floor(acc);
+  state.arrivalAcc[dir]=acc-whole;
+  let count=whole+(random()<state.arrivalAcc[dir]?1:0);
+  if(count && state.arrivalAcc[dir]>0)state.arrivalAcc[dir]=0;
+  for(let i=0;i<count;i++){
+   const stopped=state.phase!==((dir==="N"||dir==="S")?"NS":"EW")||state.stage!=="green";
+   state.queues[dir].push({arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
+   state.arrived++;
+   if(stopped)state.stops++;
+  }
  }
- function serve(axis,lanes){
-  if(state.stage!=="green"||state.phase!==axis)return;
-  state.serviceAcc[axis]+=Math.max(1,lanes)*.48*2;
-  const dirs=axis==="NS"?["N","S"]:["W","E"];
-  let turn=state.t%2===0?0:1;
-  while(state.serviceAcc[axis]>=1){
-   let car=null;
-   for(let k=0;k<2;k++){const dir=dirs[(turn+k)%2];if(state.queues[dir].length){car=state.queues[dir].shift();turn=(turn+k+1)%2;break;}}
-   if(!car){state.serviceAcc[axis]=0;break;}
-   state.serviceAcc[axis]-=1;
-   if(!car.stopped){car.stopped=true;state.stops++;}
-   state.moving.push({dir:dirs[(turn+1)%2],progress:0,remaining:Math.max(2,Math.round(12/Math.max(15,params.speed))),wait:state.t-car.arrive,bus:car.bus});
+ function beginAxis(axis){
+  state.phase=axis;state.stage="green";state.stageTime=0;chooseGreenDuration(axis);
+ }
+ function afterAllRed(){
+  if(state.phase==="NS"){beginAxis("EW");return;}
+  if(state.phase==="EW" && state.pedestrianWaiting>0 && state.t-state.lastPedPhase>=25){
+   state.phase="PED";state.stage="walk";state.stageTime=0;return;
+  }
+  if(state.phase==="PED"){state.pedestriansServed+=state.pedestrianWaiting;state.pedestrianWaiting=0;state.lastPedPhase=state.t;}
+  beginAxis("NS");
+ }
+ function serveAxis(axis){
+  if(state.phase!==axis||state.stage!=="green")return;
+  const dirs=axes[axis],lanes=laneCount(axis);
+  for(const dir of dirs){
+   state.serviceAcc[dir]+=lanes*0.48;
+   while(state.serviceAcc[dir]>=1 && state.queues[dir].length){
+    const car=state.queues[dir].shift();state.serviceAcc[dir]-=1;
+    if(!car.stopped){car.stopped=true;state.stops++;}
+    const duration=Math.max(7,Math.round(13/(Math.max(15,p.speed)/40)));
+    state.moving.push({dir,turn:car.turn,progress:0,duration,wait:state.t-car.arrive,bus:car.bus});
+   }
+   if(!state.queues[dir].length)state.serviceAcc[dir]=Math.min(state.serviceAcc[dir],0.95);
   }
  }
  function step(){
-  if(state.t>=params.durationSec)return false;
+  if(state.t>=p.durationSec)return false;
   state.t++;
-  arrive("N",params.flowNS);arrive("S",params.flowNS);arrive("W",params.flowEW);arrive("E",params.flowEW);
+  addArrival("N",p.flowNS);addArrival("S",p.flowNS);
+  addArrival("E",p.flowEW);addArrival("W",p.flowEW);
+  if(random()<Math.max(0,p.pedRate)/3600){state.pedestrianWaiting++;state.pedestriansArrived++;}
   state.stageTime++;
-  if(state.stage==="green"&&state.stageTime>=state.greenDuration){state.stage="yellow";state.stageTime=0;}
-  else if(state.stage==="yellow"&&state.stageTime>=params.yellowSec){beginNextPhase();}
-  serve("NS",params.lanesNS);serve("EW",params.lanesEW);
-  state.moving.forEach(v=>{v.progress+=1/Math.max(2,Math.round(12/Math.max(15,params.speed)));v.remaining--;});
-  const done=state.moving.filter(v=>v.remaining<=0);
-  done.forEach(v=>{state.departed++;state.waitTotal+=v.wait;state.waitSamples++;});
-  state.moving=state.moving.filter(v=>v.remaining>0);
-  const counts=all().map(q=>q.length),total=counts.reduce((a,b)=>a+b,0);
-  state.maxQueue=Math.max(state.maxQueue,...counts);state.maxQueueTotal=Math.max(state.maxQueueTotal,total);
+  if(state.stage==="green" && state.stageTime>=state.greenDuration){state.stage="yellow";state.stageTime=0;}
+  else if(state.stage==="yellow" && state.stageTime>=p.yellowSec){state.stage="allred";state.stageTime=0;}
+  else if(state.stage==="allred" && state.stageTime>=2){afterAllRed();}
+  else if(state.stage==="walk" && state.stageTime>=9){state.pedestriansServed+=state.pedestrianWaiting;state.pedestrianWaiting=0;state.lastPedPhase=state.t;beginAxis("NS");}
+  serveAxis("NS");serveAxis("EW");
+  for(const car of state.moving)car.progress=Math.min(1,car.progress+1/car.duration);
+  const completed=state.moving.filter(car=>car.progress>=1);
+  for(const car of completed){state.departed++;state.waitTotal+=car.wait;state.waitSamples++;}
+  state.moving=state.moving.filter(car=>car.progress<1);
+  const q=Object.values(state.queues).map(list=>list.length),total=q.reduce((a,b)=>a+b,0);
+  state.maxQueue=Math.max(state.maxQueue,...q);state.maxQueueTotal=Math.max(state.maxQueueTotal,total);
   state.queueTotal+=total;state.queueSamples++;
   return true;
  }
  function results(){
-  const remaining=all().reduce((n,q)=>n+q.length,0);
-  return {arrived:state.arrived,departed:state.departed,avgWaitAll:state.waitSamples?state.waitTotal/state.waitSamples:0,remaining,avgQueueTotal:state.queueSamples?state.queueTotal/state.queueSamples:0,maxQueue:state.maxQueue,maxQueueTotal:state.maxQueueTotal,throughputPerHour:state.t?state.departed/(state.t/3600):0,stops:state.stops};
+  const remaining=queueTotal();
+  return {
+   arrived:state.arrived,departed:state.departed,
+   avgWaitAll:state.waitSamples?state.waitTotal/state.waitSamples:0,
+   remaining,avgQueueTotal:state.queueSamples?state.queueTotal/state.queueSamples:0,
+   maxQueue:state.maxQueue,maxQueueTotal:state.maxQueueTotal,
+   throughputPerHour:state.t?state.departed/(state.t/3600):0,
+   pedestriansArrived:state.pedestriansArrived,pedestriansServed:state.pedestriansServed,
+   pedestriansWaiting:state.pedestrianWaiting,stops:state.stops
+  };
  }
  function run(){while(step()){}return results();}
- return {params,state,step,run,results,get queues(){return state.queues;}};
+ return {params:p,state,step,run,results,get queues(){return state.queues;}};
 }
 global.AlmatyTrafficSim={createSim};
 })(window);
