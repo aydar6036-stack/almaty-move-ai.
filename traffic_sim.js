@@ -11,7 +11,7 @@ function createSim(options){
   arrivalAcc:{N:0,S:0,E:0,W:0},serviceAcc:{N:0,S:0,E:0,W:0},
   maxQueue:0,maxQueueTotal:0,queueTotal:0,queueSamples:0,
   pedestrianWaiting:0,pedestriansArrived:0,pedestriansServed:0,
-  lastPedPhase:0,stops:0
+  lastPedPhase:0,stops:0,nextVehicleId:1
  };
  const axes={NS:["N","S"],EW:["E","W"]};
  const queueFor=axis=>axes[axis].reduce((n,d)=>n+state.queues[d].length,0);
@@ -31,7 +31,7 @@ function createSim(options){
   const count=whole+extra;
   for(let i=0;i<count;i++){
    const stopped=state.phase!==((dir==="N"||dir==="S")?"NS":"EW")||state.stage!=="green";
-   state.queues[dir].push({arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
+   const axis=(dir==="N"||dir==="S")?"NS":"EW";\n   const lane=state.queues[dir].length%laneCount(axis);\n   state.queues[dir].push({id:state.nextVehicleId++,dir,lane,arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
    state.arrived++;
    if(stopped)state.stops++;
   }
@@ -56,7 +56,7 @@ function createSim(options){
     const car=state.queues[dir].shift();state.serviceAcc[dir]-=1;
     if(!car.stopped){car.stopped=true;state.stops++;}
     const duration=Math.max(7,Math.round(13/(Math.max(15,p.speed)/40)));
-    state.moving.push({dir,turn:car.turn,progress:0,duration,wait:state.t-car.arrive,bus:car.bus});
+    state.moving.push({id:car.id,dir,lane:car.lane,turn:car.turn,progress:0,duration,wait:state.t-car.arrive,bus:car.bus});
    }
    if(!state.queues[dir].length)state.serviceAcc[dir]=Math.min(state.serviceAcc[dir],0.95);
   }
