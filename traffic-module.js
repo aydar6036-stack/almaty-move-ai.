@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-let mode="fixed",sim=null,timer=null,lang="ru";
+let mode="fixed",sim=null,timer=null,lang="ru",compared=false;
 const words={
 ru:{
  title:"Умный перекрёсток",subtitle:"Интерактивная модель городского движения",params:"Настройки движения",mode:"Алгоритм управления",fixed:"Обычный цикл",adaptive:"Умный режим",ns:"Поток по главной улице, авто/ч на подход",ew:"Поток по поперечной улице, авто/ч на подход",lanesNS:"Полосы на главной улице",lanesEW:"Полосы на поперечной улице",speed:"Скорость симуляции",green:"Базовый зелёный, секунд",yellow:"Жёлтый сигнал, секунд",pedRate:"Пешеходы, чел/ч",start:"▶ Запустить",pause:"❚❚ Пауза",reset:"↺ Сбросить",compare:"⚖ Сравнить 60 минут",note:"Это учебная модель, а не данные дорожных датчиков Алматы. Потоки, пропускная способность и время ожидания задаются условно. При одинаковом зерне случайности эксперимент повторяется.",cross:"Перекрёсток",time:"Модельное время",metrics:"Результаты движения",arrived:"Прибыло автомобилей",departed:"Проехало перекрёсток",wait:"Среднее ожидание, сек",queueNow:"Машин в очередях",queueAvg:"Средняя очередь",queueMax:"Максимальная очередь",pedServed:"Прошло пешеходов",pedWaiting:"Пешеходы ожидают",compareTitle:"Сравнение алгоритмов",hint:"Запусти симуляцию или сравни два режима на одинаковом потоке. Сравнение выполняется за 60 модельных минут.",cars:"Легковые",bus:"Автобусы",greenLegend:"Зелёный для потока",pedLegend:"Пешеходная фаза",phaseNS:"Главная улица: зелёный",phaseEW:"Поперечная улица: зелёный",phasePed:"Пешеходный переход",phaseYellow:"Жёлтый сигнал",phaseRed:"Все направления остановлены",fixedCol:"Обычный",adaptiveCol:"Адаптивный",metric:"Показатель",change:"Разница",arrivedCol:"Прибыло, авто",departedCol:"Проехало, авто",waitCol:"Ожидание, сек",queueCol:"Средняя очередь",maxQueueCol:"Пик очереди",pedCol:"Пешеходы прошли",throughputCol:"Пропускная способность",better:"лучше",worse:"хуже",same:"без изменений",statusDone:"Час моделирования завершён",statusPaused:"Пауза",statusRunning:"Симуляция идёт",simulation:"Условная модель · не live-данные"},
@@ -18,6 +18,7 @@ function setLanguage(next){
  document.querySelectorAll("[data-alx-lang]").forEach(b=>b.classList.toggle("on",b.dataset.alxLang===lang));
  document.querySelectorAll("#modeSeg button").forEach(b=>b.textContent=words[lang][b.dataset.m]);
  updateLabels();updateStatus();
+ if(compared)compare();else $("cmp").innerHTML='<p class="module-note">'+words[lang].hint+'</p>';
  if(sim){draw();metrics();}
 }
 function params(){return {mode,flowNS:+$("flowNS").value,flowEW:+$("flowEW").value,lanesNS:+$("lanesNS").value,lanesEW:+$("lanesEW").value,greenSec:+$("greenSec").value,yellowSec:+$("yellowSec").value,seed:17,durationSec:3600,speed:40,pedRate:+$("pedRate").value};}
@@ -32,7 +33,7 @@ function stop(done){
  updateStatus();
 }
 function reset(){
- stop(false);$("start").disabled=false;
+ stop(false);$("start").disabled=false;compared=false;
  sim=AlmatyTrafficSim.createSim(params());
  updateLabels();draw();metrics();
  $("cmp").innerHTML='<p class="module-note">'+words[lang].hint+'</p>';
@@ -153,7 +154,7 @@ function draw(){
  const queues=sim.queues;
  ["N","S","E","W"].forEach(dir=>{
   const list=queues[dir],isNS=dir==="N"||dir==="S",lanes=isNS?sim.params.lanesNS:sim.params.lanesEW;
-  list.slice(0,54).forEach((car,i)=>{
+  list.slice(0,Math.min(18,lanes*5)).forEach((car,i)=>{
    const li=i%lanes,pos=Math.floor(i/lanes)+1;
    let x,y,angle=0;
    if(dir==="N"){x=cx-roadNS/4+(li-(lanes-1)/2)*lane;y=cy-roadEW/2-50-pos*42;}
@@ -183,6 +184,7 @@ function draw(){
  g.fillStyle="#fff";g.font="bold 14px Arial";g.textAlign="center";g.fillText(words[lang][sim.state.stage==="walk"?"phasePed":sim.state.stage==="yellow"?"phaseYellow":sim.state.stage==="allred"?"phaseRed":sim.state.phase==="NS"?"phaseNS":"phaseEW"],cx,cy+5);g.textAlign="left";
 }
 function compare(){
+ compared=true;
  const base=params(),fixed=AlmatyTrafficSim.createSim({...base,mode:"fixed"}).run(),adaptive=AlmatyTrafficSim.createSim({...base,mode:"adaptive"}).run();
  const rows=[["arrived","arrivedCol",0,false],["departed","departedCol",0,true],["avgWaitAll","waitCol",1,false],["avgQueueTotal","queueCol",1,false],["maxQueueTotal","maxQueueCol",0,false],["pedestriansServed","pedCol",0,true],["throughputPerHour","throughputCol",0,true]];
  const html=rows.map(([key,label,d,higher])=>{
