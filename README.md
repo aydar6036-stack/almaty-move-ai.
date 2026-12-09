@@ -55,3 +55,7 @@ README.md        Документация
 - Загрузить фото с автомобилями и дождаться загрузки COCO-SSD.
 - Проверить расчёт CO₂ на простых значениях и открыть источник EPA.
 - Проверить AI-чат при наличии действующего GEMINI_API_KEY.
+
+
+## Smart Traffic Simulator
+The previous simplified intersection widget has been replaced with the research simulator supplied by the project team. It includes a four-approach intersection, deterministic traffic arrivals, fixed/adaptive signal timing, animated queues and vehicles, measured waiting/queue statistics, and a one-hour side-by-side comparison. Parameters are hypothetical educational inputs, not measured Almaty traffic data. The simulator engine is in `traffic_sim.js`; its interface is in `traffic-module.js`.
