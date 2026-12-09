@@ -31,7 +31,9 @@ function createSim(options){
   const count=whole+extra;
   for(let i=0;i<count;i++){
    const stopped=state.phase!==((dir==="N"||dir==="S")?"NS":"EW")||state.stage!=="green";
-   const axis=(dir==="N"||dir==="S")?"NS":"EW";\n   const lane=state.queues[dir].length%laneCount(axis);\n   state.queues[dir].push({id:state.nextVehicleId++,dir,lane,arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
+   const axis=(dir==="N"||dir==="S")?"NS":"EW";
+   const lane=state.queues[dir].length%laneCount(axis);
+   state.queues[dir].push({id:state.nextVehicleId++,dir,lane,arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
    state.arrived++;
    if(stopped)state.stops++;
   }
