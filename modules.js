@@ -1,0 +1,170 @@
+
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("ru-RU",{maximumFractionDigits:1});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let lang="ru";
+const words={
+ru:{smart:"Умный перекрёсток",smartDesc:"Учебная модель: движение и светофоры рассчитываются в браузере. Это не измерения реальных улиц Алматы.",start:"Старт",pause:"Пауза",reset:"Сброс",fixed:"Фиксированный",adaptive:"Адаптивный",density:"Интенсивность (авто/мин)",lanes:"Полосы в каждом направлении",speed:"Скорость автомобилей (км/ч)",green:"Зелёный сигнал (сек)",red:"Красный сигнал (сек)",closed:"Перекрыть одну полосу",wait:"Среднее ожидание (сек)",queue:"Средняя очередь (авто)",stops:"Остановки",flow:"Проехало (авто)",scenario:"Сравнение LRT",scenarioDesc:"Условные сценарии для эксперимента. Значения не являются официальной статистикой Алматы.",before:"До строительства",during:"Во время строительства",after:"После условного запуска",cars:"Автомобили в час",passengers:"Пассажиры в час",buses:"Автобусы в час",trains:"Вагоны LRT в час",scenarioLanes:"Доступные полосы",compare:"Сравнить сценарии",lab:"STEM-лаборатория",hypothesis:"Гипотеза",independent:"Независимая переменная",dependent:"Зависимая переменная",repeat:"Повторы эксперимента",run:"Провести эксперимент",save:"Сохранить результат",csv:"Экспорт CSV",print:"Печать отчёта",vision:"AI Vision — анализ транспорта",visionDesc:"Модель COCO-SSD ищет объекты на загруженном фото или видео. Счётчик может ошибаться и зависит от качества изображения.",loadModel:"Загрузить модель",choose:"Выбрать фото или видео",eco:"Эко-калькулятор",about:"О проекте",fuel:"Расход топлива (л/100 км)",distance:"Дистанция (км)",vehicles:"Количество автомобилей",calculate:"Рассчитать",co2:"Расчётный CO₂ (кг)",notReal:"Учебная оценка, не официальный замер."},
+kk:{smart:"Ақылды қиылыс",smartDesc:"Оқу симуляциясы: қозғалыс пен бағдаршам браузерде модельденеді. Бұл Алматы көшелеріндегі нақты өлшем емес.",start:"Бастау",pause:"Үзіліс",reset:"Қалпына келтіру",fixed:"Тұрақты",adaptive:"Бейімделетін",density:"Қарқындылық (көлік/мин)",lanes:"Әр бағыттағы жолақ",speed:"Көлік жылдамдығы (км/сағ)",green:"Жасыл сигнал (сек)",red:"Қызыл сигнал (сек)",closed:"Бір жолақты жабу",wait:"Орташа күту (сек)",queue:"Орташа кезек (көлік)",stops:"Тоқтаулар",flow:"Өткен көлік",scenario:"LRT салыстыруы",scenarioDesc:"Тәжірибеге арналған шартты сценарийлер. Бұл Алматының ресми статистикасы емес.",before:"Құрылысқа дейін",during:"Құрылыс кезінде",after:"Шартты іске қосылғаннан кейін",cars:"Сағатына автомобиль",passengers:"Сағатына жолаушы",buses:"Сағатына автобус",trains:"Сағатына LRT вагоны",scenarioLanes:"Қолжетімді жолақ",compare:"Сценарийлерді салыстыру",lab:"STEM зертханасы",hypothesis:"Болжам",independent:"Тәуелсіз айнымалы",dependent:"Тәуелді айнымалы",repeat:"Тәжірибені қайталау",run:"Тәжірибе өткізу",save:"Нәтижені сақтау",csv:"CSV экспорт",print:"Есепті басып шығару",vision:"AI Vision — көлікті талдау",visionDesc:"COCO-SSD моделі жүктелген фото немесе видеодан нысандарды іздейді. Нәтиже сурет сапасына байланысты және қате болуы мүмкін.",loadModel:"Модельді жүктеу",choose:"Фото немесе видео таңдау",eco:"Эко-калькулятор",about:"Жоба туралы",fuel:"Отын шығыны (л/100 км)",distance:"Қашықтық (км)",vehicles:"Автомобиль саны",calculate:"Есептеу",co2:"Есептік CO₂ (кг)",notReal:"Оқу бағасы, ресми өлшем емес."}
+};
+function setLanguage(next){
+ lang=next;
+ document.documentElement.lang=next==="kk"?"kk":"ru";
+ document.querySelectorAll("[data-t]").forEach(el=>{const key=el.dataset.t;if(words[lang][key])el.textContent=words[lang][key];});
+ document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("primary",b.dataset.lang===lang));
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
+function metric(id,value){const el=$(id);if(el)el.textContent=fmt(value);}
+function canvasSetup(canvas){const dpr=Math.min(window.devicePixelRatio||1,2);const w=canvas.clientWidth||700,h=canvas.clientHeight||260;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return {c,w,h};}
+
+/* SMART TRAFFIC: discrete arrivals, queueing, signal phases and measured event statistics. */
+const traffic={running:false,last:0,acc:0,time:0,phase:0,phaseTime:0,queues:[[],[]],cars:[],spawn:0,served:0,waitTotal:0,waitSamples:0,stops:0,queueSamples:0,queueTotal:0,cycle:0};
+function resetTraffic(){
+ traffic.time=0;traffic.phase=0;traffic.phaseTime=0;traffic.queues=[[],[]];traffic.cars=[];traffic.spawn=0;traffic.served=0;traffic.waitTotal=0;traffic.waitSamples=0;traffic.stops=0;traffic.queueSamples=0;traffic.queueTotal=0;traffic.cycle=0;drawTraffic();
+}
+function drawTraffic(){
+ const canvas=$("trafficSimCanvas");if(!canvas)return;const {c,w,h}=canvasSetup(canvas);
+ c.fillStyle="#142b25";c.fillRect(0,0,w,h);
+ c.fillStyle="#263b35";c.fillRect(0,h*.34,w,h*.32);c.fillRect(w*.34,0,w*.32,h);
+ c.strokeStyle="#d8d7a4";c.setLineDash([13,12]);c.lineWidth=2;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.moveTo(w/2,0);c.lineTo(w/2,h);c.stroke();c.setLineDash([]);
+ const lanes=+$("trafficLanes").value,closed=$("trafficClosed").checked;
+ c.fillStyle="#f2cf61";c.font="12px Arial";c.fillText("Север ↑",8,16);c.fillText("Восток →",w-75,h-8);
+ for(let i=0;i<traffic.cars.length;i++){const car=traffic.cars[i];c.fillStyle=car.bus?"#e3a94e":"#68b6e5";c.fillRect(car.x-8,car.y-5,16,10);}
+ for(let d=0;d<2;d++){const x=d===0?w*.5-34:w*.5+34,y=d===0?h*.5-34:h*.5+34;c.fillStyle=traffic.phase===d?"#4ce28d":"#e65353";c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.fill();}
+ c.fillStyle="#d7eee0";c.font="11px Arial";c.fillText("Полос: "+(closed?Math.max(1,lanes-1):lanes),10,h-12);
+}
+function tickTraffic(dt){
+ const density=+$("trafficDensity").value,lanes=+$("trafficLanes").value-( $("trafficClosed").checked?1:0),speed=+$("trafficSpeed").value;
+ const green=+$("trafficGreen").value,red=+$("trafficRed").value,adaptive=$("trafficMode").value==="adaptive";
+ traffic.time+=dt;traffic.phaseTime+=dt;traffic.spawn+=dt;
+ const q0=traffic.queues[0].length,q1=traffic.queues[1].length;
+ let greenTime=green,redTime=red;
+ if(adaptive){greenTime=clamp(green+(q0-q1)*1.4,8,70);redTime=clamp(red+(q1-q0)*1.4,8,70);}
+ const phaseDuration=traffic.phase===0?greenTime:redTime;
+ if(traffic.phaseTime>=phaseDuration){traffic.phase=1-traffic.phase;traffic.phaseTime=0;traffic.cycle++;}
+ const interval=60/Math.max(1,density);
+ while(traffic.spawn>=interval){traffic.spawn-=interval;const dir=Math.random()<.5?0:1;traffic.queues[dir].push({arrive:traffic.time,stopped:false});}
+ const active=traffic.queues[traffic.phase];
+ const discharge=Math.max(1,lanes)*(.55+speed/90)*dt;
+ let budget=discharge;
+ while(active.length&&budget>=1){const car=active.shift();const wait=traffic.time-car.arrive;traffic.waitTotal+=wait;traffic.waitSamples++;traffic.served++;if(car.stopped){}budget-=1;}
+ [0,1].forEach(d=>traffic.queues[d].forEach(car=>{if(!car.stopped){car.stopped=true;traffic.stops++;}}));
+ traffic.queueTotal+=traffic.queues[0].length+traffic.queues[1].length;traffic.queueSamples++;
+ traffic.cars=[];
+ for(let i=0;i<Math.min(traffic.queues[0].length,20);i++)traffic.cars.push({x:240+(i%5)*19,y:75+Math.floor(i/5)*17});
+ for(let i=0;i<Math.min(traffic.queues[1].length,20);i++)traffic.cars.push({x:320+Math.floor(i/5)*17,y:145+(i%5)*17});
+ metric("trafficWait",traffic.waitSamples?traffic.waitTotal/traffic.waitSamples:0);
+ metric("trafficQueue",traffic.queueSamples?traffic.queueTotal/traffic.queueSamples:0);
+ metric("trafficStops",traffic.stops);metric("trafficFlow",traffic.served);
+ const phase=$("trafficSignal");if(phase)phase.textContent=(traffic.phase===0?"Север / Юг: ЗЕЛЁНЫЙ":"Восток / Запад: ЗЕЛЁНЫЙ")+" · "+Math.ceil(phaseDuration-traffic.phaseTime)+" сек";
+ drawTraffic();
+}
+function trafficLoop(now){if(!traffic.running)return;if(!traffic.last)traffic.last=now;const dt=Math.min((now-traffic.last)/1000,.15);traffic.last=now;traffic.acc+=dt;while(traffic.acc>=.25){tickTraffic(.25);traffic.acc-=.25;}requestAnimationFrame(trafficLoop);}
+$("trafficStart").addEventListener("click",()=>{if(!traffic.running){traffic.running=true;traffic.last=0;$("trafficStart").textContent=words[lang].pause;requestAnimationFrame(trafficLoop);}else{traffic.running=false;$("trafficStart").textContent=words[lang].start;}});
+$("trafficReset").addEventListener("click",()=>{traffic.running=false;$("trafficStart").textContent=words[lang].start;resetTraffic();});
+["trafficDensity","trafficLanes","trafficSpeed","trafficGreen","trafficRed","trafficClosed","trafficMode"].forEach(id=>$(id).addEventListener("input",drawTraffic));
+resetTraffic();
+
+/* LRT scenarios: transparent, editable assumptions rather than claimed city measurements. */
+function scenarioValues(){
+ const cars=+$("scCars").value,pass=+$("scPassengers").value,buses=+$("scBuses").value,trains=+$("scTrains").value,lanes=+$("scLanes").value;
+ return [
+ {name:words[lang].before,cars:cars,pass:pass,buses:buses,trains:0,lanes:Math.max(1,lanes),carLoad:cars*.035},
+ {name:words[lang].during,cars:cars*1.08,pass:pass*.94,buses:buses*.92,trains:0,lanes:Math.max(1,lanes-1),carLoad:cars*1.08*.035},
+ {name:words[lang].after,cars:cars*.78,pass:pass*1.12,buses:buses,trains:trains,lanes:lanes,carLoad:cars*.78*.035}
+ ];
+}
+function renderScenarios(){
+ const data=scenarioValues(),tbody=$("scenarioRows");tbody.replaceChildren();
+ data.forEach(d=>{
+ const capacity=d.lanes*900,ratio=d.cars/Math.max(1,capacity),wait=Math.max(0,ratio-0.45)*18+d.carLoad/100;
+ const row=document.createElement("tr");[d.name,fmt(d.cars),fmt(d.pass),fmt(d.buses),fmt(d.trains),fmt(d.lanes),fmt(wait)].forEach(v=>{const td=document.createElement("td");td.textContent=v;row.appendChild(td);});tbody.appendChild(row);d.wait=wait;
+ });
+ const {c,w,h}=canvasSetup($("scenarioChart"));c.fillStyle="#10251f";c.fillRect(0,0,w,h);const max=Math.max(10,...data.map(d=>d.wait))*1.25;
+ data.forEach((d,i)=>{const x=65+i*w/3,bh=(d.wait/max)*(h-55);c.fillStyle=["#65e6a1","#e9b65e","#72b8ed"][i];c.fillRect(x,h-35-bh,Math.min(70,w/5),bh);c.fillStyle="#e8f8ed";c.font="12px Arial";c.fillText(d.name,x-12,h-12);c.fillText(fmt(d.wait)+" мин",x,h-42-bh);});
+}
+$("scenarioCompare").addEventListener("click",renderScenarios);
+["scCars","scPassengers","scBuses","scTrains","scLanes"].forEach(id=>$(id).addEventListener("input",renderScenarios));
+renderScenarios();
+
+/* STEM lab: repeated trials vary one selected input and preserve raw model results. */
+let labResults=JSON.parse(localStorage.getItem("almatyMoveLabResults")||"[]");
+function renderLab(){
+ const tbody=$("labRows");tbody.replaceChildren();
+ labResults.slice(-30).forEach(r=>{const tr=document.createElement("tr");[r.date,r.variable,r.value,r.avgWait,r.queue,r.throughput].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});tbody.appendChild(tr);});
+ const {c,w,h}=canvasSetup($("labChart"));c.fillStyle="#10251f";c.fillRect(0,0,w,h);if(!labResults.length){c.fillStyle="#c3d8ca";c.font="13px Arial";c.fillText("Проведи эксперимент, чтобы увидеть график",14,30);return;}
+ const rows=labResults.slice(-15),max=Math.max(1,...rows.map(r=>r.avgWait));rows.forEach((r,i)=>{const bw=(w-35)/rows.length-4,bh=(r.avgWait/max)*(h-45);c.fillStyle="#65e6a1";c.fillRect(18+i*(bw+4),h-25-bh,bw,bh);});
+}
+$("labRun").addEventListener("click",()=>{
+ const repeats=+$("labRepeats").value,variable=$("labVariable").value,base=+$("labBase").value;
+ for(let i=0;i<repeats;i++){
+ const value=Math.max(1,Math.round(base*(.75+i*.5/Math.max(1,repeats-1))));
+ const lanes=variable==="lanes"?value:3,density=variable==="density"?value:32,speed=variable==="speed"?value:40;
+ const capacity=lanes*55,load=density*60,avgWait=Math.max(0,(load-capacity)/Math.max(1,capacity))*22+Math.max(0,50-speed)*.12;
+ const queue=Math.max(0,load-capacity)*.08,throughput=Math.min(load,capacity);
+ labResults.push({date:new Date().toLocaleString(),variable,value,avgWait:Number(avgWait.toFixed(2)),queue:Number(queue.toFixed(1)),throughput:Number(throughput.toFixed(1))});
+ }
+ renderLab();
+});
+$("labSave").addEventListener("click",()=>{localStorage.setItem("almatyMoveLabResults",JSON.stringify(labResults));$("labSaved").textContent="✓ Сохранено на этом устройстве";});
+$("labCsv").addEventListener("click",()=>{
+ const rows=[["date","variable","value","average_wait_min","queue_model","throughput_model"],...labResults.map(r=>[r.date,r.variable,r.value,r.avgWait,r.queue,r.throughput])];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="almaty-move-experiments.csv";a.click();URL.revokeObjectURL(a.href);
+});
+$("labPrint").addEventListener("click",()=>window.print());
+renderLab();
+
+/* AI Vision: COCO-SSD model loaded in-browser; only local selected media is analysed. */
+let visionModel=null,visionTimer=0,visionRunning=false,visionObjectUrl=null;
+function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+$("visionLoad").addEventListener("click",async()=>{
+ const status=$("visionStatus");status.textContent="Загрузка модели…";
+ try{
+ if(!window.tf)await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js");
+ if(!window.cocoSsd)await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");
+ visionModel=await cocoSsd.load({base:"lite_mobilenet_v2"});status.textContent="Модель готова. Можно выбрать фото или видео.";
+ }catch(e){status.textContent="Не удалось загрузить модель. Проверь интернет и попробуй снова.";}
+});
+function drawDetections(predictions,source){
+ const canvas=$("visionCanvas"),stage=$("visionStage"),rect=source.getBoundingClientRect(),stageRect=stage.getBoundingClientRect();
+ const w=source.videoWidth||source.naturalWidth||rect.width,h=source.videoHeight||source.naturalHeight||rect.height;
+ canvas.width=w;canvas.height=h;canvas.style.width=source.clientWidth+"px";canvas.style.height=source.clientHeight+"px";
+ const ctx=canvas.getContext("2d");ctx.clearRect(0,0,w,h);
+ const counts={car:0,bus:0,truck:0};
+ predictions.forEach(p=>{
+ if(["car","bus","truck"].includes(p.class)){counts[p.class]++;const [x,y,bw,bh]=p.bbox;ctx.strokeStyle="#65e6a1";ctx.lineWidth=Math.max(2,w/350);ctx.strokeRect(x,y,bw,bh);ctx.fillStyle="#65e6a1";ctx.fillRect(x,y,Math.max(55,p.class.length*9),20);ctx.fillStyle="#062016";ctx.font="14px Arial";ctx.fillText(p.class+" "+Math.round(p.score*100)+"%",x+3,y+15);}
+ });
+ $("visionCounts").textContent="🚗 "+counts.car+" · 🚌 "+counts.bus+" · 🚚 "+counts.truck+" · Всего: "+(counts.car+counts.bus+counts.truck);
+}
+async function analyseFrame(){
+ const media=$("visionMedia");if(!visionModel||!media||!media.src)return;
+ try{const predictions=await visionModel.detect(media);drawDetections(predictions,media);}catch(e){}
+}
+$("visionFile").addEventListener("change",e=>{
+ const file=e.target.files[0];if(!file)return;if(visionObjectUrl)URL.revokeObjectURL(visionObjectUrl);visionObjectUrl=URL.createObjectURL(file);
+ const old=$("visionMedia");if(old.tagName==="VIDEO"){old.pause();old.removeAttribute("src");}
+ const media=file.type.startsWith("video/")?document.createElement("video"):document.createElement("img");
+ media.id="visionMedia";media.src=visionObjectUrl;media.controls=file.type.startsWith("video/");media.muted=true;media.playsInline=true;
+ const stage=$("visionStage");stage.replaceChildren(media);const canvas=document.createElement("canvas");canvas.id="visionCanvas";stage.appendChild(canvas);
+ media.onloadeddata=()=>{if(visionModel)analyseFrame();if(media.tagName==="VIDEO")media.play().catch(()=>{});};
+ if(media.tagName==="VIDEO"){media.addEventListener("play",()=>{visionRunning=true;const loop=async()=>{if(!visionRunning||media.paused||media.ended)return;await analyseFrame();visionTimer=requestAnimationFrame(loop);};loop();});media.addEventListener("pause",()=>{visionRunning=false;cancelAnimationFrame(visionTimer);});}
+});
+$("visionAnalyse").addEventListener("click",async()=>{if(!visionModel){$("visionStatus").textContent="Сначала загрузи модель.";return;}await analyseFrame();$("visionStatus").textContent="Анализ завершён. Проверь рамки на изображении.";});
+
+/* Eco estimate: explicit formula and editable assumptions. */
+$("ecoCalc").addEventListener("click",()=>{
+ const n=+$("ecoCars").value,km=+$("ecoDistance").value,rate=+$("ecoFuel").value;
+ const litres=n*km*rate/100,co2=litres*2.31;
+ metric("ecoFuelOut",litres);metric("ecoCo2Out",co2);
+ $("ecoFormula").textContent="Топливо = "+n+" × "+km+" × "+rate+" / 100 = "+fmt(litres)+" л. CO₂ = "+fmt(litres)+" × 2,31 = "+fmt(co2)+" кг.";
+});
+$("ecoCalc").click();
+
+/* Accessible about/project text and data-driven result summary. */
+$("aboutSaved").addEventListener("click",()=>{const n=labResults.length;$("aboutExperimentCount").textContent=String(n);});
+$("aboutSaved").click();
+setLanguage("ru");
+})();
