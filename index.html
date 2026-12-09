@@ -147,7 +147,7 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   </div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="trafficClosed" type="checkbox"> <span data-t="closed">Перекрыть одну полосу</span></label>
   <div class="module-actions"><button id="trafficStart" class="module-btn primary" data-t="start">Старт</button><button id="trafficReset" class="module-btn" data-t="reset">Сброс</button><span class="module-chip" id="trafficSignal">Светофор готов</span></div>
-  <label class="module-field" style="max-width:240px;margin:12px 0">Вид модели<select id="trafficView"><option value="2d">2D</option><option value="3d">2.5D (наклон)</option></select></label><canvas id="trafficSimCanvas" class="module-canvas" height="250"></canvas>
+  <label class="module-field" style="max-width:240px;margin:12px 0">Вид модели<select id="trafficView"><option value="2d">2D</option><option value="3d">3D (интерактивный)</option></select></label><canvas id="trafficSimCanvas" class="module-canvas" height="250"></canvas><div id="traffic3dStage" class="module-canvas traffic-3d-stage" style="display:none;height:280px"></div>
   <div class="module-metrics">
    <div class="module-metric"><strong id="trafficWait">0</strong><span data-t="wait">Среднее ожидание (сек)</span></div>
    <div class="module-metric"><strong id="trafficQueue">0</strong><span data-t="queue">Средняя очередь (авто)</span></div>
