@@ -21,9 +21,9 @@ function setLanguage(next){
  if(compared)compare();else $("cmp").innerHTML='<p class="module-note">'+words[lang].hint+'</p>';
  if(sim){draw();metrics();}
 }
-function params(){return {mode,flowNS:+$("flowNS").value,flowEW:+$("flowEW").value,lanesNS:+$("lanesNS").value,lanesEW:+$("lanesEW").value,greenSec:+$("greenSec").value,yellowSec:+$("yellowSec").value,seed:17,durationSec:3600,speed:40,pedRate:+$("pedRate").value};}
+function params(){return {mode,flowNS:+$("flowNS").value,flowEW:+$("flowEW").value,lanesNS:+$("lanesNS").value,lanesEW:+$("lanesEW").value,greenSec:+$("greenSec").value,yellowSec:+$("yellowSec").value,seed:17,durationSec:3600,speed:40,pedRate:0};}
 function updateLabels(){
- const map={vNS:"flowNS",vEW:"flowEW",vLN:"lanesNS",vLE:"lanesEW",vSP:"speed",vGreen:"greenSec",vYellow:"yellowSec",vPed:"pedRate"};
+ const map={vNS:"flowNS",vEW:"flowEW",vLN:"lanesNS",vLE:"lanesEW",vSP:"speed",vGreen:"greenSec",vYellow:"yellowSec"};
  Object.entries(map).forEach(([out,input])=>{const el=$(out);if(el)el.textContent=$(input).value+(input==="speed"?"×":"");});
 }
 function stop(done){
@@ -51,10 +51,10 @@ function start(){
  if(sim.state.t>=3600)return;
  $("start").textContent=words[lang].pause;
  timer=setInterval(()=>{
-  for(let i=0;i<+$("speed").value;i++){if(!sim.step()){stop(true);break;}}
+  if(!sim.step()){stop(true);return;}
   draw();metrics();updateStatus();
   if(sim.state.t>=3600)stop(true);
- },45);
+ },Math.max(16,1000/(+$("speed").value*4)));
  updateStatus();
 }
 function metrics(){
@@ -62,7 +62,7 @@ function metrics(){
  $("mArr").textContent=fmt(s.arrived);$("mDep").textContent=fmt(s.departed);
  $("mWait").textContent=fmt(r.avgWaitAll);$("mQ").textContent=fmt(r.remaining);
  $("mQavg").textContent=fmt(r.avgQueueTotal);$("mQmax").textContent=fmt(r.maxQueueTotal);
- $("mPed").textContent=fmt(r.pedestriansServed);$("mPedWait").textContent=fmt(r.pedestriansWaiting);
+ 
  const sec=s.t%60,min=Math.floor(s.t/60);
  $("clock").textContent=String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
  const phase=$("signalStatus");
@@ -112,81 +112,11 @@ function movingPoint(car,W,H,cx,cy,roadNS,roadEW){
  const p=bezier(a,b,c,car.progress);
  return {x:p.x,y:p.y,angle:Math.atan2(p.dy,p.dx)-Math.PI/2};
 }
-function draw(){
- const canvas=$("cv"),g=canvas.getContext("2d"),W=canvas.width,H=canvas.height,cx=W/2,cy=H/2;
- const lane=39,roadNS=sim.params.lanesNS*lane*2+18,roadEW=sim.params.lanesEW*lane*2+18;
- g.clearRect(0,0,W,H);
- const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#d6e5d5");bg.addColorStop(1,"#b8d1c1");g.fillStyle=bg;g.fillRect(0,0,W,H);
- // city blocks, sidewalks and green pockets
- for(let y=24;y<H;y+=145)for(let x=24;x<W;x+=155){
-  if(Math.abs(x-cx)<roadNS/2+80||Math.abs(y-cy)<roadEW/2+80)continue;
-  roundRect(g,x,y,90,68,9,"#a9c5ad","#8eaf98");
-  g.fillStyle="#8eaf98";g.fillRect(x+9,y+9,18,12);g.fillRect(x+37,y+9,18,12);g.fillRect(x+9,y+31,18,12);
-  g.beginPath();g.arc(x+75,y+52,10,0,Math.PI*2);g.fillStyle="#4e9b68";g.fill();
- }
- // sidewalks and asphalt
- g.fillStyle="#a6b5ae";g.fillRect(cx-roadNS/2-22,0,roadNS+44,H);g.fillRect(0,cy-roadEW/2-22,W,roadEW+44);
- g.fillStyle="#3d4850";g.fillRect(cx-roadNS/2,0,roadNS,H);g.fillRect(0,cy-roadEW/2,W,roadEW);
- // central divider
- g.fillStyle="#65737a";g.fillRect(cx-5,0,10,H);g.fillRect(0,cy-5,W,10);
- // lane separators
- g.strokeStyle="#e9e7d8";g.lineWidth=2;g.setLineDash([18,15]);g.beginPath();
- for(let i=1;i<sim.params.lanesNS;i++){let x=cx-roadNS/2+9+i*lane;g.moveTo(x,0);g.lineTo(x,cy-roadEW/2-28);g.moveTo(x,cy+roadEW/2+28);g.lineTo(x,H);}
- for(let i=1;i<sim.params.lanesEW;i++){let y=cy-roadEW/2+9+i*lane;g.moveTo(0,y);g.lineTo(cx-roadNS/2-28,y);g.moveTo(cx+roadNS/2+28,y);g.lineTo(W,y);}
- g.stroke();g.setLineDash([]);
- // zebra crossings on all four approaches
- g.fillStyle="#f4f4e9";
- for(let i=0;i<9;i++){
-  let off=-roadNS/2+8+i*(roadNS-16)/9;
-  g.fillRect(cx+off,cy-roadEW/2-18,Math.max(4,(roadNS-16)/18),11);
-  g.fillRect(cx+off,cy+roadEW/2+7,Math.max(4,(roadNS-16)/18),11);
-  let offY=-roadEW/2+8+i*(roadEW-16)/9;
-  g.fillRect(cx-roadNS/2-18,cy+offY,11,Math.max(4,(roadEW-16)/18));
-  g.fillRect(cx+roadNS/2+7,cy+offY,11,Math.max(4,(roadEW-16)/18));
- }
- // stop lines
- g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();
- g.moveTo(cx-roadNS/2+5,cy-roadEW/2-30);g.lineTo(cx-8,cy-roadEW/2-30);
- g.moveTo(cx+8,cy+roadEW/2+30);g.lineTo(cx+roadNS/2-5,cy+roadEW/2+30);
- g.moveTo(cx-roadNS/2-30,cy-roadEW/2+5);g.lineTo(cx-roadNS/2-30,cy+roadEW/2-5);
- g.moveTo(cx+roadNS/2+30,cy-roadEW/2+5);g.lineTo(cx+roadNS/2+30,cy+roadEW/2-5);g.stroke();
- // queue vehicles, each approach and its own lane count
- const queues=sim.queues;
- ["N","S","E","W"].forEach(dir=>{
-  const list=queues[dir],isNS=dir==="N"||dir==="S",lanes=isNS?sim.params.lanesNS:sim.params.lanesEW;
-  list.slice(0,Math.min(18,lanes*5)).forEach((car,i)=>{
-   const li=i%lanes,pos=Math.floor(i/lanes)+1;
-   let x,y,angle=0;
-   if(dir==="N"){x=cx-roadNS/4+(li-(lanes-1)/2)*lane;y=cy-roadEW/2-50-pos*42;}
-   if(dir==="S"){x=cx+roadNS/4+(li-(lanes-1)/2)*lane;y=cy+roadEW/2+50+pos*42;angle=Math.PI;}
-   if(dir==="W"){x=cx-roadNS/2-50-pos*42;y=cy+roadEW/4+(li-(lanes-1)/2)*lane;angle=-Math.PI/2;}
-   if(dir==="E"){x=cx+roadNS/2+50+pos*42;y=cy-roadEW/4+(li-(lanes-1)/2)*lane;angle=Math.PI/2;}
-   drawCar(g,x,y,angle,car.bus);
-  });
- });
- // moving traffic through the junction, including turning paths
- sim.state.moving.forEach(car=>{const p=movingPoint(car,W,H,cx,cy,roadNS,roadEW);drawCar(g,p.x,p.y,p.angle,car.bus);});
- // traffic lights
- signal(g,cx-roadNS/2-35,cy-roadEW/2-40,"NS");signal(g,cx+roadNS/2+35,cy+roadEW/2+40,"NS");
- signal(g,cx-roadNS/2-35,cy+roadEW/2+40,"EW");signal(g,cx+roadNS/2+35,cy-roadEW/2-40,"EW");
- // pedestrian signals and people
- const walking=sim.state.stage==="walk";
- [[cx-roadNS/2-31,cy-roadEW/2-2],[cx+roadNS/2+31,cy+roadEW/2+2],[cx-roadNS/2-2,cy+roadEW/2+31],[cx+roadNS/2+2,cy-roadEW/2-31]].forEach(([x,y])=>{
-  roundRect(g,x-8,y-9,16,19,4,"#1a2429");
-  g.beginPath();g.arc(x,y-3,3,0,Math.PI*2);g.fillStyle=walking?"#36dc8c":"#ed5555";g.fill();
- });
- if(walking){for(let i=0;i<Math.min(10,sim.state.pedestrianWaiting);i++){drawPerson(g,cx-roadNS/2-14,cy-25-i*12,.85);drawPerson(g,cx+roadNS/2+14,cy+25+i*12,.85);}}
- // compass and road labels
- g.fillStyle="#1c3035";g.font="bold 16px Arial";g.fillText("СЕВЕР",cx+roadNS/2+45,26);g.fillText("ЮГ",cx+roadNS/2+45,H-22);
- g.font="bold 12px Arial";g.fillText("N · "+queues.N.length,16,24);g.fillText("S · "+queues.S.length,16,H-18);g.fillText("W · "+queues.W.length,W-92,24);g.fillText("E · "+queues.E.length,W-92,H-18);
- // phase banner
- roundRect(g,cx-110,cy-20,220,40,12,"#13242bdc","#ffffff55");
- g.fillStyle="#fff";g.font="bold 14px Arial";g.textAlign="center";g.fillText(words[lang][sim.state.stage==="walk"?"phasePed":sim.state.stage==="yellow"?"phaseYellow":sim.state.stage==="allred"?"phaseRed":sim.state.phase==="NS"?"phaseNS":"phaseEW"],cx,cy+5);g.textAlign="left";
-}
+function draw(){}
 function compare(){
  compared=true;
  const base=params(),fixed=AlmatyTrafficSim.createSim({...base,mode:"fixed"}).run(),adaptive=AlmatyTrafficSim.createSim({...base,mode:"adaptive"}).run();
- const rows=[["arrived","arrivedCol",0,false],["departed","departedCol",0,true],["avgWaitAll","waitCol",1,false],["avgQueueTotal","queueCol",1,false],["maxQueueTotal","maxQueueCol",0,false],["pedestriansServed","pedCol",0,true],["throughputPerHour","throughputCol",0,true]];
+ const rows=[["arrived","arrivedCol",0,false],["departed","departedCol",0,true],["avgWaitAll","waitCol",1,false],["avgQueueTotal","queueCol",1,false],["maxQueueTotal","maxQueueCol",0,false],["throughputPerHour","throughputCol",0,true]];
  const html=rows.map(([key,label,d,higher])=>{
   const a=fixed[key],b=adaptive[key],diff=a?((b-a)/a*100):0;
   const good=Math.abs(diff)<.05?"same":((higher?diff>0:diff<0)?"better":"worse");
@@ -197,7 +127,7 @@ function compare(){
 }
 document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");mode=b.dataset.m;reset();}));
 ["flowNS","flowEW","lanesNS","lanesEW","greenSec","yellowSec","pedRate"].forEach(id=>$(id).addEventListener("input",reset));
-$("speed").addEventListener("input",updateLabels);
+$("speed").addEventListener("input",()=>{updateLabels();if(timer){stop(false);start();}});
 $("start").addEventListener("click",start);$("reset").addEventListener("click",reset);$("compare").addEventListener("click",compare);
 document.querySelectorAll("[data-alx-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.alxLang)));
 reset();setLanguage("ru");
