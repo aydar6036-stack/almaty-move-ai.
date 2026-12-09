@@ -16,7 +16,7 @@ function boot(THREE){
  let radius=82,theta=.78,phi=.93,drag=null,lastWidth=0,lastHeight=0;
  const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
  const mats={
-  grass:mat(0x7eaa82),asphalt:mat(0x343d48),sidewalk:mat(0xb9c2b9),line:mat(0xf5f0d9),
+  grass:mat(0x7eaa82),asphalt:mat(0x343d48),line:mat(0xf5f0d9),
   white:mat(0xf4f4ed),buildingA:mat(0xd7c6a9),buildingB:mat(0xb7c8ce),buildingC:mat(0xc5b5a9),
   roof:mat(0x65747a),tree:mat(0x43875c),trunk:mat(0x70513a),pole:mat(0x39434a),lamp:mat(0x26333a),
   red:mat(0x5a2024),yellow:mat(0x5c4b20),green:mat(0x174d36)
@@ -135,7 +135,7 @@ function boot(THREE){
   box(world,2*roadHalfX-1,.05,.28,mats.white,0,.3,roadHalfZ+2.25);
   box(world,.28,.05,2*roadHalfZ-1,mats.white,-roadHalfX-2.25,.3,0);
   box(world,.28,.05,2*roadHalfZ-1,mats.white,roadHalfX+2.25,.3,0);
-  // Buildings and trees are kept outside the asphalt. No pedestrian areas or crossings.
+  // Buildings and trees are kept outside the asphalt.
   const blocks=[
    [-roadHalfX-15,-roadHalfZ-16,12,11,17,mats.buildingA],
    [roadHalfX+17,-roadHalfZ-17,13,12,23,mats.buildingB],
