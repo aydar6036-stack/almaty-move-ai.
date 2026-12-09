@@ -22,6 +22,71 @@ function canvasSetup(canvas){const dpr=Math.min(window.devicePixelRatio||1,2);co
 
 /* SMART TRAFFIC: discrete arrivals, queueing, signal phases and measured event statistics. */
 const traffic={running:false,last:0,acc:0,time:0,phase:0,phaseTime:0,queues:[[],[]],cars:[],moving:[],spawn:0,served:0,waitTotal:0,waitSamples:0,stops:0,queueSamples:0,queueTotal:0,cycle:0,pedestrianPhase:0};
+
+let threeScene=null,threeCamera=null,threeRenderer=null,threeVehicleGroup=null,threeSignalLamps=[],threeReady=false,threeYaw=.65,threeLastPointer=0;
+async function initTraffic3D(){
+ if(threeReady)return;
+ const status=$("trafficSignal");
+ try{
+  if(!window.THREE)await loadScript("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js");
+  const T=window.THREE,stage=$("traffic3dStage");
+  threeScene=new T.Scene();threeScene.background=new T.Color(0x142b25);
+  threeCamera=new T.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,.1,100);
+  threeCamera.position.set(12,14,15);threeCamera.lookAt(0,0,0);
+  threeRenderer=new T.WebGLRenderer({antialias:true,alpha:false});
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  threeRenderer.setSize(stage.clientWidth,stage.clientHeight);
+  stage.replaceChildren(threeRenderer.domElement);
+  threeScene.add(new T.HemisphereLight(0xffffff,0x24352d,2));
+  const sun=new T.DirectionalLight(0xffffff,2.1);sun.position.set(7,13,8);threeScene.add(sun);
+  const ground=new T.Mesh(new T.PlaneGeometry(22,22),new T.MeshStandardMaterial({color:0x355b43,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;threeScene.add(ground);
+  const roadMat=new T.MeshStandardMaterial({color:0x303b40,roughness:.95});
+  const road1=new T.Mesh(new T.BoxGeometry(22,.12,6),roadMat);road1.position.y=0;threeScene.add(road1);
+  const road2=new T.Mesh(new T.BoxGeometry(6,.12,22),roadMat);road2.position.y=.01;threeScene.add(road2);
+  const lineMat=new T.MeshStandardMaterial({color:0xe8dfb3});
+  for(let n=-9;n<=9;n+=2){const mark=new T.Mesh(new T.BoxGeometry(.09,.025,.7),lineMat);mark.position.set(n,.08,0);threeScene.add(mark);const mark2=new T.Mesh(new T.BoxGeometry(.7,.025,.09),lineMat);mark2.position.set(0,.08,n);threeScene.add(mark2);}
+  const poleMat=new T.MeshStandardMaterial({color:0x1d2928});
+  [[-4,-4],[4,-4],[-4,4],[4,4]].forEach((p,i)=>{
+   const pole=new T.Mesh(new T.CylinderGeometry(.09,.12,2.4,8),poleMat);pole.position.set(p[0],1.2,p[1]);threeScene.add(pole);
+   const lamp=new T.Mesh(new T.SphereGeometry(.25,12,10),new T.MeshStandardMaterial({color:0xe34b4b,emissive:0x5a1010}));lamp.position.set(p[0],2.55,p[1]);threeScene.add(lamp);threeSignalLamps.push(lamp);
+  });
+  threeVehicleGroup=new T.Group();threeScene.add(threeVehicleGroup);
+  stage.addEventListener("pointerdown",e=>{threeLastPointer=e.clientX;stage.setPointerCapture(e.pointerId);});
+  stage.addEventListener("pointermove",e=>{if(!e.buttons)return;threeYaw+=(e.clientX-threeLastPointer)*.008;threeLastPointer=e.clientX;updateTraffic3DCamera();});
+  stage.addEventListener("wheel",e=>{threeCamera.position.multiplyScalar(e.deltaY>0?1.06:.94);threeCamera.position.y=clamp(threeCamera.position.y,7,24);updateTraffic3DCamera();},{passive:true});
+  threeReady=true;updateTraffic3DCamera();renderTraffic3D();
+  const loop=()=>{if(!threeReady)return;threeRenderer.render(threeScene,threeCamera);requestAnimationFrame(loop);};requestAnimationFrame(loop);
+ }catch(e){status.textContent="3D не запустился на этом устройстве. Можно продолжить в режиме 2D."; $("trafficView").value="2d";$("traffic3dStage").style.display="none";$("trafficSimCanvas").style.display="block";}
+}
+function updateTraffic3DCamera(){
+ if(!threeCamera)return;const radius=Math.max(10,Math.sqrt(threeCamera.position.x**2+threeCamera.position.z**2));
+ threeCamera.position.x=Math.sin(threeYaw)*radius;threeCamera.position.z=Math.cos(threeYaw)*radius;threeCamera.lookAt(0,0,0);
+}
+function renderTraffic3D(){
+ if(!threeReady||!threeVehicleGroup)return;
+ const T=window.THREE;threeVehicleGroup.clear();
+ function vehicle(x,z,bus=false,rotation=0){
+  const group=new T.Group(),mat=new T.MeshStandardMaterial({color:bus?0xe5a84e:0x64b8e8,roughness:.65});
+  const body=new T.Mesh(new T.BoxGeometry(bus?1.05:.72,.42,bus?2.0:1.25),mat);body.position.y=.36;group.add(body);
+  const glass=new T.Mesh(new T.BoxGeometry(bus?.8:.52,.2,bus?1.25:.55),new T.MeshStandardMaterial({color:0x17384b,metalness:.2,roughness:.3}));glass.position.set(0,.66,-.08);group.add(glass);
+  group.position.set(x,.1,z);group.rotation.y=rotation;threeVehicleGroup.add(group);
+ }
+ traffic.queues[0].slice(0,14).forEach((car,i)=>vehicle(-.9,-3.9-i*1.05,car.bus,0));
+ traffic.queues[1].slice(0,14).forEach((car,i)=>vehicle(-3.9-i*1.05,.9,car.bus,Math.PI/2));
+ traffic.moving.forEach(car=>{if(car.dir===0)vehicle(-.9,-7+car.progress*14,car.bus,0);else vehicle(-7+car.progress*14,.9,car.bus,Math.PI/2);});
+ const walking=traffic.phaseTime>5;
+ for(let i=0;i<4;i++){
+  const person=new T.Mesh(new T.CylinderGeometry(.12,.16,.65,8),new T.MeshStandardMaterial({color:walking?0xffdf83:0xe4e9e5}));
+  person.position.set(-1.8+i*1.2,.42,walking?-1+((traffic.time*.7+i*.5)%2): -3.5);threeVehicleGroup.add(person);
+ }
+ threeSignalLamps.forEach((lamp,i)=>{const green=(i<2?traffic.phase===0:traffic.phase===1);lamp.material.color.setHex(green?0x4ce28d:0xe34b4b);lamp.material.emissive.setHex(green?0x124b2b:0x5a1010);});
+}
+function switchTrafficView(mode){
+ const canvas=$("trafficSimCanvas"),stage=$("traffic3dStage");
+ if(mode==="3d"){canvas.style.display="none";stage.style.display="block";initTraffic3D().then(()=>renderTraffic3D());}
+ else{stage.style.display="none";canvas.style.display="block";canvas.classList.toggle("sim-3d",false);drawTraffic();}
+}
+
 function resetTraffic(){
  traffic.time=0;traffic.phase=0;traffic.phaseTime=0;traffic.queues=[[],[]];traffic.cars=[];traffic.moving=[];traffic.spawn=0;traffic.served=0;traffic.waitTotal=0;traffic.waitSamples=0;traffic.stops=0;traffic.queueSamples=0;traffic.queueTotal=0;traffic.cycle=0;drawTraffic();
 }
@@ -64,13 +129,13 @@ function tickTraffic(dt){
  metric("trafficQueue",traffic.queueSamples?traffic.queueTotal/traffic.queueSamples:0);
  metric("trafficStops",traffic.stops);metric("trafficFlow",traffic.served);
  const phase=$("trafficSignal");if(phase)phase.textContent=(traffic.phase===0?"Север / Юг: ЗЕЛЁНЫЙ":"Восток / Запад: ЗЕЛЁНЫЙ")+" · "+Math.ceil(phaseDuration-traffic.phaseTime)+" сек";
- drawTraffic();
+ drawTraffic();if(threeReady&&$("trafficView").value==="3d")renderTraffic3D();
 }
 function trafficLoop(now){if(!traffic.running)return;if(!traffic.last)traffic.last=now;const dt=Math.min((now-traffic.last)/1000,.15);traffic.last=now;traffic.acc+=dt;while(traffic.acc>=.25){tickTraffic(.25);traffic.acc-=.25;}requestAnimationFrame(trafficLoop);}
 $("trafficStart").addEventListener("click",()=>{if(!traffic.running){traffic.running=true;traffic.last=0;$("trafficStart").textContent=words[lang].pause;requestAnimationFrame(trafficLoop);}else{traffic.running=false;$("trafficStart").textContent=words[lang].start;}});
 $("trafficReset").addEventListener("click",()=>{traffic.running=false;$("trafficStart").textContent=words[lang].start;resetTraffic();});
 ["trafficDensity","trafficLanes","trafficSpeed","trafficGreen","trafficRed","trafficClosed","trafficMode"].forEach(id=>$(id).addEventListener("input",drawTraffic));
- $("trafficView").addEventListener("change",e=>$("trafficSimCanvas").classList.toggle("sim-3d",e.target.value==="3d"));
+ $("trafficView").addEventListener("change",e=>switchTrafficView(e.target.value));
 resetTraffic();
 
 /* LRT scenarios: transparent, editable assumptions rather than claimed city measurements. */
