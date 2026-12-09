@@ -33,6 +33,7 @@ function drawTraffic(){
  c.fillStyle="#f2cf61";c.font="12px Arial";c.fillText("Север ↑",8,16);c.fillText("Восток →",w-75,h-8);
  for(let i=0;i<traffic.cars.length;i++){const car=traffic.cars[i];c.fillStyle=car.bus?"#e3a94e":"#68b6e5";c.fillRect(car.x-8,car.y-5,car.bus?25:16,10);c.fillStyle="#10251f";c.fillRect(car.x-5,car.y-3,4,3);}
  for(let d=0;d<2;d++){const x=d===0?w*.5-34:w*.5+34,y=d===0?h*.5-34:h*.5+34;c.fillStyle=traffic.phase===d?"#4ce28d":"#e65353";c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.fill();}
+ const walking=traffic.phaseTime>5;for(let p=0;p<4;p++){const px=w*.5-22+p*14,py=walking?h*.5-18+((traffic.time*24+p*13)%36):h*.5-48;c.fillStyle=walking?"#ffe18a":"#d9e7df";c.beginPath();c.arc(px,py,4,0,Math.PI*2);c.fill();c.fillRect(px-2,py+4,4,9);}
  c.fillStyle="#d7eee0";c.font="11px Arial";c.fillText("Полос: "+(closed?Math.max(1,lanes-1):lanes),10,h-12);
 }
 function tickTraffic(dt){
@@ -167,8 +168,7 @@ $("ecoCalc").addEventListener("click",()=>{
 });
 $("ecoCalc").click();
 
-/* Accessible about/project text and data-driven result summary. */
-$("aboutSaved").addEventListener("click",()=>{const n=labResults.length;$("aboutExperimentCount").textContent=String(n);});
-$("aboutSaved").click();
+/* Keep the experiment count in sync with the laboratory results. */
+$("aboutExperimentCount").textContent=String(labResults.length);
 setLanguage("ru");
 })();
