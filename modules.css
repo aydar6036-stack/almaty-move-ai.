@@ -44,3 +44,61 @@
 .alx-layout{display:grid;grid-template-columns:minmax(230px,290px) minmax(360px,1fr) minmax(230px,290px);gap:14px;align-items:start}.alx-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 12px 28px #0002}.alx-card h3{font-size:14px;margin:0 0 14px;color:#dff7e9;line-height:1.5}.alx-controls label{display:flex;justify-content:space-between;gap:8px;margin:13px 0 5px;color:var(--muted);font-size:12px}.alx-controls label b{color:var(--green);white-space:nowrap}.alx-controls input[type=range]{width:100%;accent-color:var(--green)}.alx-seg{margin:7px 0 16px}.alx-seg button{flex:1;font-size:12px}.alx-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.alx-actions .module-btn{font-size:12px;padding:9px 10px}.alx-scene-card canvas{display:block;width:100%;height:auto;aspect-ratio:760/560;background:#dce8d9;border-radius:12px;touch-action:pan-y}.alx-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:11px}.alx-legend span{display:flex;align-items:center;gap:5px}.alx-dot{width:9px;height:9px;border-radius:50%;display:inline-block}.alx-dot.blue{background:#287fcb}.alx-dot.amber{background:#e5a84e}.alx-dot.green{background:#29c879}.alx-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.alx-m{padding:10px;background:#0b211b;border:1px solid var(--line);border-radius:10px;min-width:0}.alx-m b{display:block;color:var(--green);font-size:23px;font-variant-numeric:tabular-nums}.alx-m small{display:block;color:var(--muted);font-size:10px;line-height:1.4;margin-top:4px}.alx-stats table{width:100%;border-collapse:collapse;font-size:11px}.alx-stats th,.alx-stats td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.alx-stats th:first-child,.alx-stats td:first-child{text-align:left}.alx-stats .good{color:var(--green);font-weight:700}.alx-section .module-note{font-size:10px;line-height:1.5;color:var(--muted);margin:12px 0 0}
 @media(max-width:1100px){.alx-layout{grid-template-columns:minmax(220px,280px) minmax(320px,1fr)}.alx-stats{grid-column:1/-1}.alx-stats .alx-metrics{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){.alx-layout{grid-template-columns:1fr}.alx-stats{grid-column:auto}.alx-stats .alx-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alx-heading{align-items:flex-start;flex-direction:column}.alx-controls{order:2}.alx-scene-card{order:1}.alx-stats{order:3}.alx-scene-card canvas{max-height:420px}}
+
+
+/* ALMATY MOVE AI visual refinement */
+:root{--green:#70f0ad;--line:#2c5142}
+header{box-shadow:0 8px 30px #0003}
+.logo{letter-spacing:1px;text-shadow:0 0 24px #65e6a133}
+nav a{padding:8px 10px;border-radius:9px;transition:background .18s ease,color .18s ease}
+nav a:hover{background:#17382e}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:linear-gradient(#9be8bd18 1px,transparent 1px),linear-gradient(90deg,#9be8bd18 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,transparent,#000)}
+.card,.module-panel{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.card:hover,.module-panel:hover{transform:translateY(-2px);border-color:#4c8065;box-shadow:0 14px 34px #0002}
+.btn,.module-btn,.chatform button,.copy-code{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.btn:hover,.module-btn:hover,.chatform button:hover,.copy-code:hover{filter:brightness(1.08);box-shadow:0 7px 20px #0003}
+.btn:active,.module-btn:active,.chatform button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid #9af4c1!important;outline-offset:3px}
+input[type=range]{cursor:pointer}
+.module-section{background-image:radial-gradient(ellipse at 10% 0%,#1a49341c,transparent 50%)}
+.alx-section{padding-top:34px;padding-bottom:48px}
+.alx-heading-side{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.alx-status,.alx-phase{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #426452;border-radius:999px;background:#0a211a;color:#c9f7dc;font-size:11px;font-weight:800}
+.alx-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#e5b75b;box-shadow:0 0 0 3px #e5b75b22}
+.alx-scene-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.alx-scene-head h3{margin:0}
+.alx-phase{background:#14392a;color:#9ff0be}
+.alx-scene-card canvas{aspect-ratio:960/620;border:1px solid #547461;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 30px #0003}
+.alx-dot.ped{background:#f3d58a}
+.alx-legend{padding-top:4px}
+.alx-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.alx-m{min-height:74px}
+.alx-m b{font-size:clamp(19px,2vw,25px)}
+.alx-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.alx-stats table{min-width:480px}
+.alx-stats th{color:#a9f4c4;background:#0b211b;position:sticky;top:0}
+.alx-stats td{color:#e6f5eb}
+.alx-stats .better{color:#70f0ad;font-weight:800}
+.alx-stats .worse{color:#ff9b8f;font-weight:800}
+.alx-stats .same{color:#c4d1c8}
+.alx-controls label{line-height:1.4}
+.alx-controls input[type=range]{height:26px;accent-color:#70f0ad}
+.alx-actions .module-btn{flex:1;min-height:46px}
+.alx-actions #compare{flex-basis:100%}
+.alx-section .module-note{font-size:11px}
+@media(max-width:1100px){
+ .alx-layout{grid-template-columns:minmax(240px,.8fr) minmax(0,1.4fr)}
+ .alx-stats{grid-column:1/-1}
+}
+@media(max-width:700px){
+ .alx-section{padding:26px 12px 36px}
+ .alx-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ .alx-scene-card{order:1}.alx-controls{order:2}.alx-stats{order:3;grid-column:auto}
+ .alx-scene-card canvas{max-height:none}
+ .alx-heading-side{width:100%;justify-content:space-between}
+ .alx-actions .module-btn{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
