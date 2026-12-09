@@ -83,17 +83,17 @@ function boot(THREE){
  }
  function addSignal(parent,dir,x,z,rotation){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;parent.add(g);
-  cylinder(g,.16,.2,5.3,mats.pole,0,2.65,0,10);
-  box(g,.82,1.9,.72,mats.lamp,0,5.25,.35,true);
+  cylinder(g,.2,.24,6.2,mats.pole,0,3.1,0,12);
+  box(g,1.18,2.65,.9,mats.lamp,0,5.85,.42,true);
   const lampColors=[0xff3939,0xffc642,0x36e58a],lampMats=lampColors.map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.08,roughness:.25}));
   const lamps=[];
   for(let i=0;i<3;i++){
-   const sphere=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),lampMats[i]);
-   sphere.position.set(0,5.85-i*.58,.76);sphere.castShadow=true;g.add(sphere);lamps.push(sphere);
-   const rim=new THREE.Mesh(new THREE.TorusGeometry(.27,.045,8,20),mats.pole);
+   const sphere=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),lampMats[i]);
+   sphere.position.set(0,6.65-i*.78, .94);sphere.castShadow=true;g.add(sphere);lamps.push(sphere);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.37,.055,8,24),mats.pole);
    rim.position.copy(sphere.position);g.add(rim);
   }
-  box(g,.95,.13,.9,mats.pole,0,6.32,.35);
+  box(g,1.3,.16,1.05,mats.pole,0,7.28,.42);
   signals[dir]={lamps,materials:lampMats};
  }
  function disposeGeometryOnly(object){
@@ -116,16 +116,8 @@ function boot(THREE){
   roadHalfZ=Math.max(1,sim.params.lanesEW)*3.2+1.25;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(170,170),mats.grass);
   ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;world.add(ground);
-  const sideX=roadHalfX+3.1,sideZ=roadHalfZ+3.1;
-  box(world,sideX*2,.28,150,mats.sidewalk,0,-.02,0);
-  box(world,150,.28,sideZ*2,mats.sidewalk,0,-.02,0);
   box(world,roadHalfX*2,.18,150,mats.asphalt,0,.16,0);
   box(world,150,.18,roadHalfZ*2,mats.asphalt,0,.17,0);
-  // Raised curb edges.
-  for(const sign of [-1,1]){
-   box(world,.32,.36,150,mat(0x8d9b96),sign*(roadHalfX+3.0),.18,0);
-   box(world,150,.36,.32,mat(0x8d9b96),0,.18,sign*(roadHalfZ+3.0));
-  }
   // Lane dividers and short dashed guides.
   for(let i=1;i<sim.params.lanesNS;i++){
    const x=-roadHalfX+i*3.2;
@@ -138,23 +130,12 @@ function boot(THREE){
   // Centre guide dashes on both roads.
   addDashedLine(world,-roadHalfX+1,-roadHalfZ-2,roadHalfX-1,-roadHalfZ-2,Math.max(3,Math.floor(roadHalfX/3)),false);
   addDashedLine(world,-roadHalfX+1,roadHalfZ+2,roadHalfX-1,roadHalfZ+2,Math.max(3,Math.floor(roadHalfX/3)),false);
-  // Zebra crossings; no animated pedestrians.
-  for(let i=0;i<12;i++){
-   const x=-roadHalfX+1+(i+.5)*(2*roadHalfX-2)/12;
-   box(world,Math.max(.65,(2*roadHalfX-2)/19),.045,.72,mats.white,x,.29,-roadHalfZ-1.05);
-   box(world,Math.max(.65,(2*roadHalfX-2)/19),.045,.72,mats.white,x,.29,roadHalfZ+1.05);
-  }
-  for(let i=0;i<12;i++){
-   const z=-roadHalfZ+1+(i+.5)*(2*roadHalfZ-2)/12;
-   box(world,.72,.045,Math.max(.65,(2*roadHalfZ-2)/19),mats.white,-roadHalfX-1.05,.29,z);
-   box(world,.72,.045,Math.max(.65,(2*roadHalfZ-2)/19),mats.white,roadHalfX+1.05,.29,z);
-  }
   // Stop bars.
   box(world,2*roadHalfX-1,.05,.28,mats.white,0,.3,-roadHalfZ-2.25);
   box(world,2*roadHalfX-1,.05,.28,mats.white,0,.3,roadHalfZ+2.25);
   box(world,.28,.05,2*roadHalfZ-1,mats.white,-roadHalfX-2.25,.3,0);
   box(world,.28,.05,2*roadHalfZ-1,mats.white,roadHalfX+2.25,.3,0);
-  // Small buildings, courtyards and trees around the junction.
+  // Buildings and trees are kept outside the asphalt. No pedestrian areas or crossings.
   const blocks=[
    [-roadHalfX-15,-roadHalfZ-16,12,11,17,mats.buildingA],
    [roadHalfX+17,-roadHalfZ-17,13,12,23,mats.buildingB],
@@ -163,11 +144,11 @@ function boot(THREE){
   ];
   blocks.forEach(b=>addBuilding(world,b[0],b[1],b[2],b[3],b[4],b[5]));
   const treeSpots=[
-   [-roadHalfX-7,-roadHalfZ-10],[-roadHalfX-8,-roadHalfZ+10],
-   [roadHalfX+8,-roadHalfZ-10],[roadHalfX+8,-roadHalfZ+10],
-   [-roadHalfX-8,roadHalfZ-10],[-roadHalfX-8,roadHalfZ+10],
-   [roadHalfX+8,roadHalfZ-10],[roadHalfX+8,roadHalfZ+10],
-   [-42,-39],[42,-39],[-42,39],[42,39]
+   [-roadHalfX-27,-roadHalfZ-8],[-roadHalfX-27,roadHalfZ+8],
+   [roadHalfX+27,-roadHalfZ-8],[roadHalfX+27,roadHalfZ+8],
+   [-roadHalfX-8,-roadHalfZ-27],[roadHalfX+8,-roadHalfZ-27],
+   [-roadHalfX-8,roadHalfZ+27],[roadHalfX+8,roadHalfZ+27],
+   [-52,-52],[52,-52],[-52,52],[52,52]
   ];
   treeSpots.forEach((p,i)=>addTree(world,p[0],p[1],i%3===0?1.05:.82));
   // Street lights at the corners.
@@ -179,10 +160,11 @@ function boot(THREE){
    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),lampMat);bulb.position.set(x+v[0]*1.75,4.65,z);world.add(bulb);
   });
   // Four individual three-colour traffic signal models.
-  addSignal(world,"N",roadHalfX+4,-roadHalfZ-3,Math.PI);
-  addSignal(world,"S",-roadHalfX-4,roadHalfZ+3,0);
-  addSignal(world,"W",-roadHalfX-3,roadHalfZ+4,-Math.PI/2);
-  addSignal(world,"E",roadHalfX+3,-roadHalfZ-4,Math.PI/2);
+  // Faces point toward the approaching vehicles: N -> +Z, S -> -Z, W -> +X, E -> -X.
+  addSignal(world,"N",roadHalfX+4,-roadHalfZ-3,0);
+  addSignal(world,"S",-roadHalfX-4,roadHalfZ+3,Math.PI);
+  addSignal(world,"W",-roadHalfX-3,roadHalfZ+4,Math.PI/2);
+  addSignal(world,"E",roadHalfX+3,-roadHalfZ-4,-Math.PI/2);
  }
  const carPaints=[0x247bd0,0x16a085,0xe45b50,0x8b75ce,0xf0f0e7,0x303a4b,0xe6a23c,0x4c9da8];
  function createVehicle(car){
