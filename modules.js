@@ -14,6 +14,7 @@ function setLanguage(next){
  document.documentElement.lang=next==="kk"?"kk":"ru";
  document.querySelectorAll("[data-t]").forEach(el=>{const key=el.dataset.t;if(words[lang][key])el.textContent=words[lang][key];});
  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("primary",b.dataset.lang===lang));
+ if(typeof renderScenarios==="function")renderScenarios();
 }
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
 function metric(id,value){const el=$(id);if(el)el.textContent=fmt(value);}
@@ -72,24 +73,26 @@ resetTraffic();
 
 /* LRT scenarios: transparent, editable assumptions rather than claimed city measurements. */
 function scenarioValues(){
- const cars=+$("scCars").value,pass=+$("scPassengers").value,buses=+$("scBuses").value,trains=+$("scTrains").value,lanes=+$("scLanes").value;
- return [
- {name:words[lang].before,cars:cars,pass:pass,buses:buses,trains:0,lanes:Math.max(1,lanes),carLoad:cars*.035},
- {name:words[lang].during,cars:cars*1.08,pass:pass*.94,buses:buses*.92,trains:0,lanes:Math.max(1,lanes-1),carLoad:cars*1.08*.035},
- {name:words[lang].after,cars:cars*.78,pass:pass*1.12,buses:buses,trains:trains,lanes:lanes,carLoad:cars*.78*.035}
- ];
+ return ["before","during","after"].map(key=>({
+  name:words[lang][key],
+  cars:+$(key+"Cars").value,
+  pass:+$(key+"Passengers").value,
+  buses:+$(key+"Buses").value,
+  trains:+$(key+"Trains").value,
+  lanes:Math.max(1,+$(key+"Lanes").value)
+ }));
 }
 function renderScenarios(){
  const data=scenarioValues(),tbody=$("scenarioRows");tbody.replaceChildren();
  data.forEach(d=>{
- const capacity=d.lanes*900,ratio=d.cars/Math.max(1,capacity),wait=Math.max(0,ratio-0.45)*18+d.carLoad/100;
+ const transitCapacity=d.buses*50+d.trains*220,unserved=Math.max(0,d.pass-transitCapacity),roadLoad=d.cars+d.buses*2.5+unserved*.015,capacity=d.lanes*900,ratio=roadLoad/Math.max(1,capacity),wait=Math.max(0,ratio-0.45)*18;
  const row=document.createElement("tr");[d.name,fmt(d.cars),fmt(d.pass),fmt(d.buses),fmt(d.trains),fmt(d.lanes),fmt(wait)].forEach(v=>{const td=document.createElement("td");td.textContent=v;row.appendChild(td);});tbody.appendChild(row);d.wait=wait;
  });
  const {c,w,h}=canvasSetup($("scenarioChart"));c.fillStyle="#10251f";c.fillRect(0,0,w,h);const max=Math.max(10,...data.map(d=>d.wait))*1.25;
  data.forEach((d,i)=>{const x=65+i*w/3,bh=(d.wait/max)*(h-55);c.fillStyle=["#65e6a1","#e9b65e","#72b8ed"][i];c.fillRect(x,h-35-bh,Math.min(70,w/5),bh);c.fillStyle="#e8f8ed";c.font="12px Arial";c.fillText(d.name,x-12,h-12);c.fillText(fmt(d.wait)+" мин",x,h-42-bh);});
 }
 $("scenarioCompare").addEventListener("click",renderScenarios);
-["scCars","scPassengers","scBuses","scTrains","scLanes"].forEach(id=>$(id).addEventListener("input",renderScenarios));
+["before","during","after"].forEach(key=>["Cars","Passengers","Buses","Trains","Lanes"].forEach(field=>$(key+field).addEventListener("input",renderScenarios)));
 renderScenarios();
 
 /* STEM lab: repeated trials vary one selected input and preserve raw model results. */
@@ -149,7 +152,7 @@ async function analyseFrame(){
 }
 $("visionFile").addEventListener("change",e=>{
  const file=e.target.files[0];if(!file)return;if(visionObjectUrl)URL.revokeObjectURL(visionObjectUrl);visionObjectUrl=URL.createObjectURL(file);
- const old=$("visionMedia");if(old.tagName==="VIDEO"){old.pause();old.removeAttribute("src");}
+ const old=$("visionMedia");if(old&&old.tagName==="VIDEO"){old.pause();old.removeAttribute("src");}
  const media=file.type.startsWith("video/")?document.createElement("video"):document.createElement("img");
  media.id="visionMedia";media.src=visionObjectUrl;media.controls=file.type.startsWith("video/");media.muted=true;media.playsInline=true;
  const stage=$("visionStage");stage.replaceChildren(media);const canvas=document.createElement("canvas");canvas.id="visionCanvas";stage.appendChild(canvas);
