@@ -27,7 +27,7 @@ function createSim(options){
   while(state.serviceAcc[axis]>=1){
    let car=null;
    for(let k=0;k<2;k++){const dir=dirs[(turn+k)%2];if(state.queues[dir].length){car=state.queues[dir].shift();turn=(turn+k+1)%2;break;}}
-   if(!car)break;
+   if(!car){state.serviceAcc[axis]=0;break;}
    state.serviceAcc[axis]-=1;
    if(!car.stopped){car.stopped=true;state.stops++;}
    state.moving.push({dir:dirs[(turn+1)%2],progress:0,remaining:Math.max(2,Math.round(12/Math.max(15,params.speed))),wait:state.t-car.arrive,bus:car.bus});
