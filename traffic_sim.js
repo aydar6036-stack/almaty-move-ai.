@@ -25,10 +25,10 @@ function createSim(options){
  }
  function addArrival(dir,rate){
   const acc=state.arrivalAcc[dir]+Math.max(0,rate)/3600;
-  const whole=Math.floor(acc);
-  state.arrivalAcc[dir]=acc-whole;
-  let count=whole+(random()<state.arrivalAcc[dir]?1:0);
-  if(count && state.arrivalAcc[dir]>0)state.arrivalAcc[dir]=0;
+  const whole=Math.floor(acc),fraction=acc-whole;
+  const extra=random()<fraction?1:0;
+  state.arrivalAcc[dir]=extra?0:fraction;
+  const count=whole+extra;
   for(let i=0;i<count;i++){
    const stopped=state.phase!==((dir==="N"||dir==="S")?"NS":"EW")||state.stage!=="green";
    state.queues[dir].push({arrive:state.t,bus:random()<0.13,turn:random()<0.22?(random()<0.5?"left":"right"):"straight",stopped});
