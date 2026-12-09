@@ -133,28 +133,33 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   <p class="note">AI может ошибаться. Проверяй важную информацию по официальным источникам.</p>
 </section>
 
-<section id="smart-traffic" class="module-section">
- <div class="module-lang"><button class="module-btn primary" data-lang="ru">РУС</button><button class="module-btn" data-lang="kk">ҚАЗ</button></div>
- <div class="module-kicker">06 / SMART TRAFFIC SIMULATOR</div><h2 data-t="smart">Умный перекрёсток</h2><p class="intro" data-t="smartDesc">Учебная модель перекрёстка.</p>
- <div class="module-panel">
-  <div class="module-controls">
-   <label><span data-t="density">Интенсивность (авто/мин)</span><input id="trafficDensity" type="range" min="4" max="90" value="32"></label>
-   <label><span data-t="lanes">Полосы в каждом направлении</span><select id="trafficLanes"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
-   <label><span data-t="speed">Скорость автомобилей (км/ч)</span><input id="trafficSpeed" type="range" min="10" max="80" value="40"></label>
-   <label><span data-t="green">Зелёный сигнал (сек)</span><input id="trafficGreen" type="number" min="5" max="90" value="30"></label>
-   <label><span data-t="red">Красный сигнал (сек)</span><input id="trafficRed" type="number" min="5" max="90" value="30"></label>
-   <label>Режим светофора<select id="trafficMode"><option value="fixed" data-t="fixed">Фиксированный</option><option value="adaptive" data-t="adaptive">Адаптивный</option></select></label>
-  </div>
-  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="trafficClosed" type="checkbox"> <span data-t="closed">Перекрыть одну полосу</span></label>
-  <div class="module-actions"><button id="trafficStart" class="module-btn primary" data-t="start">Старт</button><button id="trafficReset" class="module-btn" data-t="reset">Сброс</button><span class="module-chip" id="trafficSignal">Светофор готов</span></div>
-  <label class="module-field" style="max-width:240px;margin:12px 0">Вид модели<select id="trafficView"><option value="2d">2D</option><option value="3d">3D (интерактивный)</option></select></label><canvas id="trafficSimCanvas" class="module-canvas" height="250"></canvas><div id="traffic3dStage" class="module-canvas traffic-3d-stage" style="display:none;height:280px"></div>
-  <div class="module-metrics">
-   <div class="module-metric"><strong id="trafficWait">0</strong><span data-t="wait">Среднее ожидание (сек)</span></div>
-   <div class="module-metric"><strong id="trafficQueue">0</strong><span data-t="queue">Средняя очередь (авто)</span></div>
-   <div class="module-metric"><strong id="trafficStops">0</strong><span data-t="stops">Остановки</span></div>
-   <div class="module-metric"><strong id="trafficFlow">0</strong><span data-t="flow">Проехало (авто)</span></div>
-  </div>
-  <p class="module-note">Метрики считаются по событиям симуляции: прибытие, ожидание, остановка и проезд. Модель упрощена: автобусы и пешеходы движутся схематично. 3D использует WebGL; перетаскивай сцену для поворота, колесо мыши — для приближения. Если WebGL не поддерживается, используй 2D.</p>
+<section id="smart-traffic" class="module-section alx-section">
+ <div class="module-kicker">06 / SMART TRAFFIC SIMULATOR</div>
+ <div class="alx-heading"><div><h2 id="alxTitle">Умный перекрёсток</h2><p id="alxSubtitle">Модель для исследования: обычный и адаптивный светофор</p></div><div class="alx-lang"><button type="button" data-alx-lang="ru" class="on">РУС</button><button type="button" data-alx-lang="kk">ҚАЗ</button></div></div>
+ <div class="alx-layout">
+  <section class="alx-card alx-controls"><h3 id="alxParams">Параметры</h3>
+   <label id="alxModeLabel">Режим светофора</label><div class="alx-seg" id="modeSeg"><button type="button" data-m="fixed" class="on" id="alxFixed">Обычный</button><button type="button" data-m="adaptive" id="alxAdaptive">Адаптивный</button></div>
+   <label><span id="alxNSLabel">Главная улица (С–Ю), авт/ч на подход</span><b id="vNS">600</b></label><input type="range" id="flowNS" min="0" max="1800" step="50" value="600">
+   <label><span id="alxEWLabel">Поперечная улица (З–В), авт/ч на подход</span><b id="vEW">200</b></label><input type="range" id="flowEW" min="0" max="1800" step="50" value="200">
+   <label><span id="alxLanesLabel">Полос на главной улице</span><b id="vLN">1</b></label><input type="range" id="lanesNS" min="1" max="3" step="1" value="1">
+   <label><span id="alxSpeedLabel">Скорость показа</span><b id="vSP">×8</b></label><input type="range" id="speed" min="1" max="30" step="1" value="8">
+   <label><span id="alxGreenLabel">Длительность зелёного, сек</span><b id="vGreen">30</b></label><input type="range" id="greenSec" min="10" max="90" step="5" value="30">
+   <label><span id="alxYellowLabel">Жёлтый сигнал, сек</span><b id="vYellow">3</b></label><input type="range" id="yellowSec" min="2" max="8" step="1" value="3">
+   <div class="alx-actions"><button class="module-btn primary" id="start">▶ Запуск</button><button class="module-btn" id="reset">↺ Сначала</button><button class="module-btn" id="compare">⚖ Сравнить режимы</button></div>
+   <p class="module-note" id="alxNote">Все числа — условные параметры модели, а не реальные данные о дорогах Алматы. При одинаковых настройках и зерне случайности результаты повторяются.</p>
+  </section>
+  <section class="alx-card alx-scene-card"><h3><span id="alxCrossTitle">Перекрёсток</span> · <span id="modeName">обычный светофор</span> · <span id="alxTime">время</span> <strong id="clock">00:00</strong></h3>
+   <canvas id="cv" width="760" height="560" aria-label="Анимация учебного перекрёстка"></canvas>
+   <div class="alx-legend"><span><i class="alx-dot blue"></i><span id="alxCarsLegend">Легковые автомобили</span></span><span><i class="alx-dot amber"></i><span id="alxBusLegend">Автобусы</span></span><span><i class="alx-dot green"></i><span id="alxGreenLegend">Зелёный сигнал</span></span></div>
+  </section>
+  <section class="alx-card alx-stats"><h3 id="alxMetrics">Показатели симуляции</h3>
+   <div class="alx-metrics">
+    <div class="alx-m"><b id="mArr">0</b><small id="alxArrived">Поступило машин</small></div><div class="alx-m"><b id="mDep">0</b><small id="alxDeparted">Проехало машин</small></div>
+    <div class="alx-m"><b id="mWait">0</b><small id="alxWait">Среднее ожидание, с</small></div><div class="alx-m"><b id="mQ">0</b><small id="alxQueueNow">Сейчас в очереди</small></div>
+    <div class="alx-m"><b id="mQavg">0</b><small id="alxQueueAvg">Средняя очередь</small></div><div class="alx-m"><b id="mQmax">0</b><small id="alxQueueMax">Максимальная очередь</small></div>
+   </div>
+   <h3 id="alxCompareTitle">Сравнение за 60 минут</h3><div id="cmp"><p class="module-note" id="alxCompareHint">Нажмите «Сравнить режимы»: модель рассчитает один час для обычного и адаптивного светофора с одинаковым потоком.</p></div>
+  </section>
  </div>
 </section>
 <section id="lrt-scenarios" class="module-section">
@@ -532,6 +537,8 @@ form.addEventListener("submit",async event=>{
 })();
 </script>
 
+<script src="/traffic_sim.js" defer></script>
 <script src="/modules.js" defer></script>
+<script src="/traffic-module.js" defer></script>
 </body>
 </html>
