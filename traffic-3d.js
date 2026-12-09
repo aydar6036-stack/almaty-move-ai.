@@ -95,8 +95,21 @@ function boot(THREE){
   box(g,.95,.13,.9,mats.pole,0,6.32,.35);
   signals[dir]={lamps,materials:lampMats};
  }
+ function disposeGeometryOnly(object){
+  if(!object)return;
+  object.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});
+ }
+ function disposeVehicle(object){
+  if(!object)return;
+  object.traverse(o=>{
+   if(!o.isMesh)return;
+   if(o.geometry)o.geometry.dispose();
+   if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());
+   else if(o.material)o.material.dispose();
+  });
+ }
  function buildWorld(sim){
-  if(world){scene.remove(world);}
+  if(world){disposeGeometryOnly(world);scene.remove(world);}
   world=new THREE.Group();scene.add(world);
   roadHalfX=Math.max(1,sim.params.lanesNS)*3.2+1.25;
   roadHalfZ=Math.max(1,sim.params.lanesEW)*3.2+1.25;
@@ -296,7 +309,7 @@ function boot(THREE){
     u.progress+=(u.targetProgress-u.progress)*blend;
     const p=pointOnRoute(u.route||{a:{x:0,z:0},b:{x:0,z:0},c:{x:0,z:0}},u.progress);
     mesh.position.set(p.x,.25,p.z);mesh.rotation.y=p.angle;
-    if(u.retiring&&u.progress>.997){world.remove(mesh);vehicles.delete(id);}
+    if(u.retiring&&u.progress>.997){world.remove(mesh);disposeVehicle(mesh);vehicles.delete(id);}
    }
   });
  }
@@ -319,12 +332,15 @@ function boot(THREE){
  const finishDrag=()=>{drag=null;};stage.addEventListener("pointerup",finishDrag);stage.addEventListener("pointercancel",finishDrag);
  stage.addEventListener("wheel",e=>{e.preventDefault();radius=Math.max(43,Math.min(125,radius+e.deltaY*.055));updateCamera();},{passive:false});
  const resetButton=document.getElementById("traffic3dResetView");if(resetButton)resetButton.addEventListener("click",resetCamera);
+ const zoomIn=document.getElementById("traffic3dZoomIn"),zoomOut=document.getElementById("traffic3dZoomOut");
+ if(zoomIn)zoomIn.addEventListener("click",()=>{radius=Math.max(43,radius*.86);updateCamera();});
+ if(zoomOut)zoomOut.addEventListener("click",()=>{radius=Math.min(125,radius*1.16);updateCamera();});
  function render(){
   requestAnimationFrame(render);
   const delta=Math.min(.05,clock.getDelta());
   const api=window.__alxTrafficSim,sim=api&&api.sim;
   if(sim&&sim!==activeSim){
-   activeSim=sim;vehicles.forEach(v=>world&&world.remove(v));vehicles.clear();
+   activeSim=sim;vehicles.forEach(v=>{world&&world.remove(v);disposeVehicle(v);});vehicles.clear();
    Object.keys(signals).forEach(k=>delete signals[k]);buildWorld(sim);
   }
   if(activeSim){syncVehicles(activeSim,delta);setSignalColors(activeSim);}
