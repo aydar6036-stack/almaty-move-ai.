@@ -32,13 +32,14 @@ section{padding:45px 6%;scroll-margin-top:80px}.grid{display:grid;grid-template-
 footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.9}
 @media(max-width:650px){header{align-items:flex-start;flex-direction:column}nav{width:100%;padding-bottom:3px}.grid{grid-template-columns:1fr}.hero{padding-top:45px}.stats{grid-template-columns:1fr 1fr}section{padding-top:35px;padding-bottom:35px}}
 </style>
+<link rel="stylesheet" href="/modules.css">
 </head>
 <body>
 <header>
   <div class="logo">ALMATY MOVE AI</div>
   <nav aria-label="Главное меню">
     <a href="#home">Главная</a><a href="#lrt">LRT</a><a href="#metro">Метро</a>
-    <a href="#traffic">Пробки</a><a href="#map">Карта</a><a href="#ai">AI</a>
+    <a href="#traffic">Пробки</a><a href="#map">Карта</a><a href="#smart-traffic">Симулятор</a><a href="#ai">AI</a><a href="#about-project">О проекте</a>
   </nav>
 </header>
 
@@ -131,6 +132,100 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   </div>
   <p class="note">AI может ошибаться. Проверяй важную информацию по официальным источникам.</p>
 </section>
+
+<section id="smart-traffic" class="module-section">
+ <div class="module-lang"><button class="module-btn primary" data-lang="ru">РУС</button><button class="module-btn" data-lang="kk">ҚАЗ</button></div>
+ <div class="module-kicker">06 / SMART TRAFFIC SIMULATOR</div><h2 data-t="smart">Умный перекрёсток</h2><p class="intro" data-t="smartDesc">Учебная модель перекрёстка.</p>
+ <div class="module-panel">
+  <div class="module-controls">
+   <label><span data-t="density">Интенсивность (авто/мин)</span><input id="trafficDensity" type="range" min="4" max="90" value="32"></label>
+   <label><span data-t="lanes">Полосы в каждом направлении</span><select id="trafficLanes"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+   <label><span data-t="speed">Скорость автомобилей (км/ч)</span><input id="trafficSpeed" type="range" min="10" max="80" value="40"></label>
+   <label><span data-t="green">Зелёный сигнал (сек)</span><input id="trafficGreen" type="number" min="5" max="90" value="30"></label>
+   <label><span data-t="red">Красный сигнал (сек)</span><input id="trafficRed" type="number" min="5" max="90" value="30"></label>
+   <label>Режим светофора<select id="trafficMode"><option value="fixed" data-t="fixed">Фиксированный</option><option value="adaptive" data-t="adaptive">Адаптивный</option></select></label>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="trafficClosed" type="checkbox"> <span data-t="closed">Перекрыть одну полосу</span></label>
+  <div class="module-actions"><button id="trafficStart" class="module-btn primary" data-t="start">Старт</button><button id="trafficReset" class="module-btn" data-t="reset">Сброс</button><span class="module-chip" id="trafficSignal">Светофор готов</span></div>
+  <canvas id="trafficSimCanvas" class="module-canvas" height="250"></canvas>
+  <div class="module-metrics">
+   <div class="module-metric"><strong id="trafficWait">0</strong><span data-t="wait">Среднее ожидание (сек)</span></div>
+   <div class="module-metric"><strong id="trafficQueue">0</strong><span data-t="queue">Средняя очередь (авто)</span></div>
+   <div class="module-metric"><strong id="trafficStops">0</strong><span data-t="stops">Остановки</span></div>
+   <div class="module-metric"><strong id="trafficFlow">0</strong><span data-t="flow">Проехало (авто)</span></div>
+  </div>
+  <p class="module-note">Метрики считаются по событиям симуляции: прибытие, ожидание, остановка и проезд. Модель упрощена: пешеходы и автобусы показаны схематично, физика движения не заменяет дорожное исследование.</p>
+ </div>
+</section>
+<section id="lrt-scenarios" class="module-section">
+ <div class="module-kicker">07 / LRT IMPACT SIMULATOR</div><h2 data-t="scenario">Сравнение LRT</h2><p data-t="scenarioDesc">Условные сценарии для эксперимента.</p>
+ <div class="module-panel">
+  <div class="module-controls">
+   <label><span data-t="cars">Автомобили в час</span><input id="scCars" type="number" min="0" max="50000" value="2400"></label>
+   <label><span data-t="passengers">Пассажиры в час</span><input id="scPassengers" type="number" min="0" max="50000" value="3200"></label>
+   <label><span data-t="buses">Автобусы в час</span><input id="scBuses" type="number" min="0" max="5000" value="80"></label>
+   <label><span data-t="trains">Вагоны LRT в час</span><input id="scTrains" type="number" min="0" max="1000" value="18"></label>
+   <label><span data-t="scenarioLanes">Доступные полосы</span><input id="scLanes" type="number" min="1" max="12" value="6"></label>
+  </div>
+  <div class="module-actions"><button id="scenarioCompare" class="module-btn primary" data-t="compare">Сравнить сценарии</button></div>
+  <div class="module-table-wrap"><table class="module-table"><thead><tr><th>Сценарий</th><th>Авто/ч</th><th>Пасс./ч</th><th>Автобусы/ч</th><th>Вагоны/ч</th><th>Полосы</th><th>Оценка ожидания*</th></tr></thead><tbody id="scenarioRows"></tbody></table></div>
+  <canvas id="scenarioChart" class="module-canvas" height="230"></canvas>
+  <p class="module-note">*Условный индекс ожидания, вычисленный из введённой интенсивности и числа полос по упрощённой формуле. Сценарии «до», «строительство» и «после» используют учебные коэффициенты, а не прогноз акимата. Можно менять все исходные значения.</p>
+ </div>
+</section>
+<section id="stem-lab" class="module-section">
+ <div class="module-kicker">08 / STEM LABORATORY</div><h2 data-t="lab">STEM-лаборатория</h2>
+ <div class="module-panel">
+  <div class="module-field"><label data-t="hypothesis" for="labHypothesis">Гипотеза</label><textarea id="labHypothesis" placeholder="Если увеличить зелёный сигнал, то..."></textarea></div>
+  <div class="module-controls" style="margin-top:12px">
+   <label><span data-t="independent">Независимая переменная</span><select id="labVariable"><option value="density">Интенсивность движения</option><option value="lanes">Количество полос</option><option value="speed">Скорость</option></select></label>
+   <label><span>Базовое значение</span><input id="labBase" type="number" min="1" max="1000" value="30"></label>
+   <label><span data-t="repeat">Повторы эксперимента</span><input id="labRepeats" type="number" min="1" max="20" value="5"></label>
+  </div>
+  <p class="module-note"><b data-t="dependent">Зависимая переменная</b>: среднее модельное ожидание. Остальные условия фиксируются в каждом сравнении.</p>
+  <div class="module-actions"><button id="labRun" class="module-btn primary" data-t="run">Провести эксперимент</button><button id="labSave" class="module-btn" data-t="save">Сохранить результат</button><button id="labCsv" class="module-btn" data-t="csv">Экспорт CSV</button><button id="labPrint" class="module-btn" data-t="print">Печать отчёта</button></div>
+  <p id="labSaved" class="module-note" aria-live="polite"></p><canvas id="labChart" class="module-canvas" height="230"></canvas>
+  <div class="module-table-wrap"><table class="module-table"><thead><tr><th>Дата</th><th>Переменная</th><th>Значение</th><th>Ожидание, мин</th><th>Очередь</th><th>Проезд</th></tr></thead><tbody id="labRows"></tbody></table></div>
+ </div>
+</section>
+<section id="ai-vision" class="module-section">
+ <div class="module-kicker">09 / COMPUTER VISION</div><h2 data-t="vision">AI Vision — анализ транспорта</h2><p data-t="visionDesc">Компьютерное зрение для фото и видео.</p>
+ <div class="module-panel">
+  <div class="module-actions"><button id="visionLoad" class="module-btn primary" data-t="loadModel">Загрузить модель</button><label class="module-btn"><span data-t="choose">Выбрать фото или видео</span><input id="visionFile" type="file" accept="image/*,video/*" hidden></label><button id="visionAnalyse" class="module-btn">Анализировать кадр</button></div>
+  <p id="visionStatus" class="module-note" aria-live="polite">Модель ещё не загружена. Для загрузки нужен интернет.</p>
+  <div id="visionStage" class="vision-stage"><span class="module-note">Загруженное изображение или видео появится здесь</span></div>
+  <p id="visionCounts" class="module-chip">🚗 0 · 🚌 0 · 🚚 0 · Всего: 0</p>
+  <p class="module-note">Используется COCO-SSD (TensorFlow.js), классы COCO: car, bus, truck. Обработка выполняется в браузере после загрузки модели. Видео анализируется покадрово; подсчёт уникальных машин за весь ролик не гарантируется. Модель может пропускать объекты и путать классы.</p>
+ </div>
+</section>
+<section id="eco-calculator" class="module-section">
+ <div class="module-kicker">10 / ENVIRONMENT</div><h2 data-t="eco">Эко-калькулятор</h2>
+ <div class="module-panel">
+  <div class="module-controls">
+   <label><span data-t="vehicles">Количество автомобилей</span><input id="ecoCars" type="number" min="0" max="100000" value="100"></label>
+   <label><span data-t="distance">Дистанция (км)</span><input id="ecoDistance" type="number" min="0" max="10000" value="10"></label>
+   <label><span data-t="fuel">Расход топлива (л/100 км)</span><input id="ecoFuel" type="number" min="0" max="100" step=".1" value="8"></label>
+  </div>
+  <button id="ecoCalc" class="module-btn primary" style="margin-top:12px" data-t="calculate">Рассчитать</button>
+  <div class="module-metrics"><div class="module-metric"><strong id="ecoFuelOut">0</strong><span>Топливо, л</span></div><div class="module-metric"><strong id="ecoCo2Out">0</strong><span data-t="co2">Расчётный CO₂ (кг)</span></div></div>
+  <p id="ecoFormula" class="module-note"></p>
+  <p class="module-note">Формулы: топливо (л) = число автомобилей × расстояние (км) × средний расход (л/100 км) / 100. CO₂ = топливо × 2,31 кг CO₂/л. Коэффициент 2,31 — ориентировочный коэффициент прямых выбросов при сжигании бензина; источник: US EPA, Greenhouse Gas Emissions from a Typical Passenger Vehicle (gasoline factor 8,887 g CO₂/gallon). Для дизеля коэффициент другой. Не учитываются производство топлива, холодный запуск, пробки, тип двигателя и реальный состав автопарка.</p>
+  <p class="module-note"><a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">Источник коэффициента — US EPA</a>. <span data-t="notReal">Учебная оценка, не официальный замер.</span></p>
+ </div>
+</section>
+<section id="about-project" class="module-section">
+ <div class="module-kicker">11 / ZERTTE CHAMPIONSHIP 2026</div><h2 data-t="about">О проекте</h2>
+ <div class="about-columns">
+  <article class="module-panel"><h3>Актуальность для Алматы</h3><p>Рост потребности в поездках, дорожные работы и развитие общественного транспорта делают важными безопасное движение, пересадки и понятную информацию для жителей. Конкретные дорожные показатели требуют измерений на месте.</p></article>
+  <article class="module-panel"><h3>Цель и гипотеза</h3><p><b>Цель:</b> создать учебную цифровую платформу для исследования транспортных сценариев и экологических оценок.</p><p><b>Гипотеза:</b> изменение длительности сигналов и распределения поездок между видами транспорта может менять очереди и расчётное ожидание в модели.</p></article>
+  <article class="module-panel"><h3>Методы исследования</h3><p>Моделирование перекрёстка, сравнение сценариев, повторные эксперименты, анализ изображений компьютерным зрением и расчёт по формулам. Результаты нужно проверять реальными наблюдениями.</p></article>
+  <article class="module-panel"><h3>Составляющие STEM</h3><p><b>S — Science:</b> транспорт, экология и наблюдения.<br><b>T — Technology:</b> веб-платформа, карта и компьютерное зрение.<br><b>E — Engineering:</b> проектирование светофоров и сценариев.<br><b>M — Mathematics:</b> очереди, средние значения, графики и формулы.</p></article>
+  <article class="module-panel"><h3>Архитектура и технологии</h3><p>Интерфейс: HTML, CSS и JavaScript. Карта: Leaflet + OpenStreetMap. AI-чат: серверный API Gemini. Компьютерное зрение: TensorFlow.js + COCO-SSD. Данные лаборатории хранятся локально в браузере устройства.</p></article>
+  <article class="module-panel"><h3>Результаты и выводы</h3><p>Пока не выполнены полевые измерения, поэтому экспериментальные результаты не заявляются как факт о городе. В таблице лаборатории отображаются результаты именно запущенных пользователем модельных экспериментов. Сохранённых опытов: <b id="aboutExperimentCount">0</b>.</p></article>
+ </div>
+ <p class="module-note">Проект создан как учебный инструмент для учеников 5 класса. Все упрощения и модельные допущения должны быть объяснены во время защиты.</p>
+</section>
+
 </main>
 
 <footer>
@@ -138,8 +233,8 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   Учебный проект о транспортном будущем Алматы.<br>
   <a href="https://www.gov.kz/memleket/entities/almaty?lang=ru" target="_blank" rel="noopener">Акимат Алматы</a> ·
   <a href="https://metroalmaty.kz/" target="_blank" rel="noopener">Метро Алматы</a><br><br>
-  <a id="githubLink" class="btn secondary" href="https://github.com/" target="_blank" rel="noopener">💻 Исходный код на GitHub</a>
-  <p class="note">Ссылка на репозиторий пока демонстрационная. Замени её на адрес своего GitHub-проекта.</p>
+  <a id="githubLink" class="btn secondary" href="https://github.com/aydar6036-stack/almaty-move-ai." target="_blank" rel="noopener">💻 Исходный код на GitHub</a>
+  <p class="note">Открытый исходный код проекта ALMATY MOVE AI.</p>
   <p>© 2026 ALMATY MOVE AI</p>
 </footer>
 
@@ -441,5 +536,6 @@ form.addEventListener("submit",async event=>{
 })();
 </script>
 
+<script src="/modules.js" defer></script>
 </body>
 </html>
