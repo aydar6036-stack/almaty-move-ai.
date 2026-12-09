@@ -186,7 +186,7 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   <div class="module-field"><label data-t="hypothesis" for="labHypothesis">Гипотеза</label><textarea id="labHypothesis" placeholder="Если увеличить зелёный сигнал, то..."></textarea></div>
   <div class="module-controls" style="margin-top:12px">
    <label><span data-t="independent">Независимая переменная</span><select id="labVariable"><option value="density">Интенсивность движения</option><option value="lanes">Количество полос</option><option value="speed">Скорость</option></select></label>
-   <label><span>Базовый поток / значение</span><input id="labBase" type="number" min="1" max="1800" value="600"></label>
+   <label><span id="labBaseLabel">Базовый поток автомобилей/ч на подход</span><input id="labBase" type="number" min="1" max="1800" value="600"></label>
    <label><span data-t="repeat">Повторы эксперимента</span><input id="labRepeats" type="number" min="1" max="20" value="5"></label>
   </div>
   <p class="module-note"><b data-t="dependent">Зависимая переменная</b>: среднее модельное ожидание. Остальные условия фиксируются в каждом сравнении.</p>
