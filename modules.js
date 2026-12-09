@@ -48,7 +48,15 @@ renderScenarios();
 
 /* STEM lab: every trial uses the same traffic model as the intersection. */
 let labResults=[];
-try{labResults=JSON.parse(localStorage.getItem("almatyMoveLabResults")||"[]");if(!Array.isArray(labResults))labResults=[];}catch(e){labResults=[];}
+try{labResults=JSON.parse(localStorage.getItem("almatyMoveLabResultsV2")||"[]");if(!Array.isArray(labResults))labResults=[];}catch(e){labResults=[];}
+function syncLabBase(){
+ const variable=$("labVariable").value,input=$("labBase"),label=$("labBaseLabel");
+ if(variable==="lanes"){input.min="1";input.max="3";input.value="2";if(label)label.textContent="Число полос на каждом направлении";}
+ else if(variable==="speed"){input.min="15";input.max="100";input.value="40";if(label)label.textContent="Скорость движения, км/ч";}
+ else{input.min="1";input.max="1800";input.value="600";if(label)label.textContent="Поток автомобилей, авто/ч на подход";}
+}
+$("labVariable").addEventListener("change",syncLabBase);
+syncLabBase();
 function renderLab(){
  $("aboutExperimentCount").textContent=String(labResults.length);
  const tbody=$("labRows");tbody.replaceChildren();
@@ -91,7 +99,7 @@ $("labRun").addEventListener("click",()=>{
  $("labSaved").textContent="Результаты рассчитаны по модели перекрёстка. Нажми «Сохранить», чтобы оставить их на этом устройстве.";
 });
 $("labSave").addEventListener("click",()=>{
- try{localStorage.setItem("almatyMoveLabResults",JSON.stringify(labResults));$("labSaved").textContent="✓ Сохранено на этом устройстве";}
+ try{localStorage.setItem("almatyMoveLabResultsV2",JSON.stringify(labResults));$("labSaved").textContent="✓ Сохранено на этом устройстве";}
  catch(e){$("labSaved").textContent="Не удалось сохранить: возможно, память браузера заполнена.";}
 });
 $("labCsv").addEventListener("click",()=>{
