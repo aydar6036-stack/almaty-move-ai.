@@ -39,7 +39,7 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   <div class="logo">ALMATY MOVE AI</div>
   <nav aria-label="Главное меню">
     <a href="#home">Главная</a><a href="#lrt">LRT</a><a href="#metro">Метро</a>
-    <a href="#traffic">Пробки</a><a href="#map">Карта</a><a href="#smart-traffic">Симулятор</a><a href="#ai">AI</a><a href="#about-project">О проекте</a>
+    <a href="#traffic">Пробки</a><a href="#map">Карта</a><a href="#smart-traffic">Симулятор</a><a href="#lrt-scenarios">Сценарии</a><a href="#stem-lab">STEM Lab</a><a href="#ai-vision">AI Vision</a><a href="#eco-calculator">Эко</a><a href="#ai">AI</a><a href="#about-project">О проекте</a>
   </nav>
 </header>
 
@@ -48,7 +48,7 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   <div class="tag">SMART CITY · ALMATY · 2026</div>
   <h1>ДВИЖЕНИЕ<br>БЕЗ <span>ПРОБОК.</span></h1>
   <p>ALMATY MOVE AI — проект о транспортном будущем Алматы. Изучаем строительство LRT, развитие метро и решения, которые помогут городу двигаться удобнее.</p>
-  <div class="actions"><a class="btn" href="#lrt">Изучить LRT →</a><a class="btn secondary" href="#ai">Спросить AI</a></div>
+  <div class="actions"><a class="btn" href="#lrt">Изучить LRT →</a><a class="btn secondary" href="#smart-traffic">Открыть симулятор</a><a class="btn secondary" href="#ai">Спросить AI</a></div>
   <div class="stats">
     <div class="stat"><strong>LRT</strong><small>Лёгкорельсовый транспорт</small></div>
     <div class="stat"><strong>METRO</strong><small>Развитие метрополитена</small></div>
@@ -186,13 +186,13 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
   <div class="module-field"><label data-t="hypothesis" for="labHypothesis">Гипотеза</label><textarea id="labHypothesis" placeholder="Если увеличить зелёный сигнал, то..."></textarea></div>
   <div class="module-controls" style="margin-top:12px">
    <label><span data-t="independent">Независимая переменная</span><select id="labVariable"><option value="density">Интенсивность движения</option><option value="lanes">Количество полос</option><option value="speed">Скорость</option></select></label>
-   <label><span>Базовое значение</span><input id="labBase" type="number" min="1" max="1000" value="30"></label>
+   <label><span>Базовый поток / значение</span><input id="labBase" type="number" min="1" max="1800" value="600"></label>
    <label><span data-t="repeat">Повторы эксперимента</span><input id="labRepeats" type="number" min="1" max="20" value="5"></label>
   </div>
   <p class="module-note"><b data-t="dependent">Зависимая переменная</b>: среднее модельное ожидание. Остальные условия фиксируются в каждом сравнении.</p>
   <div class="module-actions"><button id="labRun" class="module-btn primary" data-t="run">Провести эксперимент</button><button id="labSave" class="module-btn" data-t="save">Сохранить результат</button><button id="labCsv" class="module-btn" data-t="csv">Экспорт CSV</button><button id="labPrint" class="module-btn" data-t="print">Печать отчёта</button></div>
   <p id="labSaved" class="module-note" aria-live="polite"></p><canvas id="labChart" class="module-canvas" height="230"></canvas>
-  <div class="module-table-wrap"><table class="module-table"><thead><tr><th>Дата</th><th>Переменная</th><th>Значение</th><th>Ожидание, мин</th><th>Очередь</th><th>Проезд</th></tr></thead><tbody id="labRows"></tbody></table></div>
+  <div class="module-table-wrap"><table class="module-table"><thead><tr><th>Дата</th><th>Переменная</th><th>Значение</th><th>Ожидание, сек</th><th>Очередь</th><th>Проезд</th></tr></thead><tbody id="labRows"></tbody></table></div>
  </div>
 </section>
 <section id="ai-vision" class="module-section">
