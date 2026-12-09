@@ -7,7 +7,7 @@ if(!canvas||!stage)return;
 function showError(message){if(errorBox){errorBox.hidden=false;errorBox.textContent=message;}}
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
 import(THREE_URL).then(THREE=>boot(THREE)).catch(()=>{
- showError("3D-көріністі жүктеу мүмкін болмады. Интернетті тексеріп, бетті қайта аш. Симулятордың есептеу бөлігі жұмысын жалғастыра алады.");
+ showError("Не удалось загрузить 3D-сцену. Проверь подключение к интернету и обнови страницу. Расчётная часть симулятора останется доступна.");
 });
 function boot(THREE){
  let renderer,scene,camera,world,activeSim=null,roadHalfX=15,roadHalfZ=15;
@@ -29,7 +29,7 @@ function boot(THREE){
   renderer.toneMappingExposure=1.18;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- }catch(e){showError("Бұл құрылғыда WebGL 3D режимі іске қосылмады. Браузерді жаңартып көр.");return;}
+ }catch(e){showError("На этом устройстве не удалось запустить WebGL 3D. Попробуй обновить браузер.");return;}
  scene=new THREE.Scene();
  scene.background=new THREE.Color(0xa9cbd7);
  scene.fog=new THREE.Fog(0xa9cbd7,95,190);
@@ -169,10 +169,6 @@ function boot(THREE){
   addSignal(world,"S",-roadHalfX-4,roadHalfZ+3,0);
   addSignal(world,"W",-roadHalfX-3,roadHalfZ+4,-Math.PI/2);
   addSignal(world,"E",roadHalfX+3,-roadHalfZ-4,Math.PI/2);
-  // A central raised traffic island.
-  const island= new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.36,32),mat(0x899a79));
-  island.position.set(0,.36,0);island.receiveShadow=true;world.add(island);
-  const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,1),mat(0x4c9660));shrub.position.set(0,1.15,0);shrub.castShadow=true;world.add(shrub);
  }
  const carPaints=[0x247bd0,0x16a085,0xe45b50,0x8b75ce,0xf0f0e7,0x303a4b,0xe6a23c,0x4c9da8];
  function createVehicle(car){
