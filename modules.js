@@ -52,7 +52,8 @@ function tickTraffic(dt){
  const discharge=Math.max(1,lanes)*(.55+speed/90)*dt;
  let budget=discharge;
  while(active.length&&budget>=1){const car=active.shift();const wait=traffic.time-car.arrive;traffic.waitTotal+=wait;traffic.waitSamples++;traffic.served++;traffic.moving.push({dir:traffic.phase,progress:0,bus:car.bus});budget-=1;}
- traffic.moving.forEach(car=>car.progress+=dt*.62);traffic.moving=traffic.moving.filter(car=>car.progress<1);\n [0,1].forEach(d=>traffic.queues[d].forEach(car=>{if(!car.stopped){car.stopped=true;traffic.stops++;}}));
+ traffic.moving.forEach(car=>car.progress+=dt*.62);traffic.moving=traffic.moving.filter(car=>car.progress<1);
+ [0,1].forEach(d=>traffic.queues[d].forEach(car=>{if(!car.stopped){car.stopped=true;traffic.stops++;}}));
  traffic.queueTotal+=traffic.queues[0].length+traffic.queues[1].length;traffic.queueSamples++;
  traffic.cars=[];
  const {w,h}=canvasSetup($("trafficSimCanvas"));
