@@ -147,14 +147,13 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
    <label for="speed"><span id="alxSpeedLabel">Скорость симуляции</span><b id="vSP">8×</b></label><input type="range" id="speed" min="1" max="30" step="1" value="8">
    <label for="greenSec"><span id="alxGreenLabel">Базовый зелёный, секунд</span><b id="vGreen">30</b></label><input type="range" id="greenSec" min="10" max="75" step="5" value="30">
    <label for="yellowSec"><span id="alxYellowLabel">Жёлтый сигнал, секунд</span><b id="vYellow">3</b></label><input type="range" id="yellowSec" min="2" max="6" step="1" value="3">
-   <label for="pedRate"><span id="alxPedLabel">Пешеходы, чел/ч</span><b id="vPed">30</b></label><input type="range" id="pedRate" min="0" max="240" step="10" value="30">
    <div class="alx-actions"><button class="module-btn primary" id="start" type="button">▶ Запустить</button><button class="module-btn" id="reset" type="button">↺ Сбросить</button><button class="module-btn" id="compare" type="button">⚖ Сравнить 60 минут</button></div>
    <p class="module-note" id="alxNote">Это учебная модель, а не данные дорожных датчиков Алматы. Потоки, пропускная способность и время ожидания задаются условно.</p>
   </section>
   <section class="alx-card alx-scene-card">
    <div class="alx-scene-head"><h3><span id="alxCrossTitle">Перекрёсток</span> · <span id="alxTime">Модельное время</span> <strong id="clock">00:00</strong></h3><span id="signalStatus" class="alx-phase" aria-live="polite">Главная улица: зелёный</span></div>
-   <canvas id="cv" width="960" height="620" aria-label="Анимация перекрёстка с автомобилями, светофорами и пешеходными переходами"></canvas>
-   <div class="alx-legend"><span><i class="alx-dot blue"></i><span id="alxCarsLegend">Легковые</span></span><span><i class="alx-dot amber"></i><span id="alxBusLegend">Автобусы</span></span><span><i class="alx-dot green"></i><span id="alxGreenLegend">Зелёный для потока</span></span><span><i class="alx-dot ped"></i><span id="alxPedLegend">Пешеходная фаза</span></span></div>
+   <div id="traffic3dStage" class="traffic-3d-stage"><canvas id="traffic3d" aria-label="Объёмная 3D-модель перекрёстка с плавно движущимися автомобилями и светофорами"></canvas><div class="traffic-3d-help">3D · перетаскивай, чтобы повернуть · колесо или два пальца, чтобы приблизить</div><button id="traffic3dResetView" type="button" class="traffic-3d-reset">Сбросить вид</button><div id="traffic3dError" class="traffic-3d-error" hidden></div></div><canvas id="cv" width="960" height="620" style="display:none" aria-hidden="true"></canvas>
+   <div class="alx-legend"><span><i class="alx-dot blue"></i><span id="alxCarsLegend">Легковые</span></span><span><i class="alx-dot amber"></i><span id="alxBusLegend">Автобусы</span></span><span><i class="alx-dot green"></i><span id="alxGreenLegend">Зелёный для потока</span></span></div>
   </section>
   <section class="alx-card alx-stats">
    <h3 id="alxMetrics">Результаты движения</h3>
@@ -162,7 +161,6 @@ footer{padding:30px 6%;border-top:1px solid var(--line);font-size:13px;color:var
     <div class="alx-m"><b id="mArr">0</b><small id="alxArrived">Прибыло автомобилей</small></div><div class="alx-m"><b id="mDep">0</b><small id="alxDeparted">Проехало перекрёсток</small></div>
     <div class="alx-m"><b id="mWait">0</b><small id="alxWait">Среднее ожидание, сек</small></div><div class="alx-m"><b id="mQ">0</b><small id="alxQueueNow">Машин в очередях</small></div>
     <div class="alx-m"><b id="mQavg">0</b><small id="alxQueueAvg">Средняя очередь</small></div><div class="alx-m"><b id="mQmax">0</b><small id="alxQueueMax">Максимальная очередь</small></div>
-    <div class="alx-m"><b id="mPed">0</b><small id="alxPedServed">Прошло пешеходов</small></div><div class="alx-m"><b id="mPedWait">0</b><small id="alxPedWaiting">Пешеходы ожидают</small></div>
    </div>
    <h3 id="alxCompareTitle">Сравнение алгоритмов</h3><div id="cmp"><p class="module-note" id="alxCompareHint">Запусти симуляцию или сравни два режима на одинаковом потоке за 60 модельных минут.</p></div>
   </section>
@@ -546,5 +544,6 @@ form.addEventListener("submit",async event=>{
 <script src="/traffic_sim.js" defer></script>
 <script src="/modules.js" defer></script>
 <script src="/traffic-module.js" defer></script>
+<script type="module" src="/traffic-3d.js"></script>
 </body>
 </html>
