@@ -23,7 +23,7 @@ function canvasSetup(canvas){const dpr=Math.min(window.devicePixelRatio||1,2);co
 /* SMART TRAFFIC: discrete arrivals, queueing, signal phases and measured event statistics. */
 const traffic={running:false,last:0,acc:0,time:0,phase:0,phaseTime:0,queues:[[],[]],cars:[],moving:[],spawn:0,served:0,waitTotal:0,waitSamples:0,stops:0,queueSamples:0,queueTotal:0,cycle:0,pedestrianPhase:0};
 
-let threeScene=null,threeCamera=null,threeRenderer=null,threeVehicleGroup=null,threeSignalLamps=[],threeReady=false,threeYaw=.65,threeLastPointer=0;
+let threeScene=null,threeCamera=null,threeRenderer=null,threeVehicleGroup=null,threeSignalLamps=[],threeReady=false,threeYaw=.65,threeLastPointer=0,threeLooping=false;
 async function initTraffic3D(){
  if(threeReady)return;
  const status=$("trafficSignal");
@@ -54,17 +54,18 @@ async function initTraffic3D(){
   stage.addEventListener("pointerdown",e=>{threeLastPointer=e.clientX;stage.setPointerCapture(e.pointerId);});
   stage.addEventListener("pointermove",e=>{if(!e.buttons)return;threeYaw+=(e.clientX-threeLastPointer)*.008;threeLastPointer=e.clientX;updateTraffic3DCamera();});
   stage.addEventListener("wheel",e=>{threeCamera.position.multiplyScalar(e.deltaY>0?1.06:.94);threeCamera.position.y=clamp(threeCamera.position.y,7,24);updateTraffic3DCamera();},{passive:true});
-  threeReady=true;updateTraffic3DCamera();renderTraffic3D();
-  const loop=()=>{if(!threeReady)return;threeRenderer.render(threeScene,threeCamera);requestAnimationFrame(loop);};requestAnimationFrame(loop);
+  threeReady=true;updateTraffic3DCamera();renderTraffic3D();startTraffic3DLoop();
+  window.addEventListener("resize",()=>{if(threeRenderer&&threeCamera&&stage.clientWidth){threeCamera.aspect=stage.clientWidth/stage.clientHeight;threeCamera.updateProjectionMatrix();threeRenderer.setSize(stage.clientWidth,stage.clientHeight);}});
  }catch(e){status.textContent="3D не запустился на этом устройстве. Можно продолжить в режиме 2D."; $("trafficView").value="2d";$("traffic3dStage").style.display="none";$("trafficSimCanvas").style.display="block";}
 }
+function startTraffic3DLoop(){if(threeLooping)return;threeLooping=true;const loop=()=>{if(!threeReady||$("trafficView").value!=="3d"){threeLooping=false;return;}threeRenderer.render(threeScene,threeCamera);requestAnimationFrame(loop);};requestAnimationFrame(loop);}
 function updateTraffic3DCamera(){
  if(!threeCamera)return;const radius=Math.max(10,Math.sqrt(threeCamera.position.x**2+threeCamera.position.z**2));
  threeCamera.position.x=Math.sin(threeYaw)*radius;threeCamera.position.z=Math.cos(threeYaw)*radius;threeCamera.lookAt(0,0,0);
 }
 function renderTraffic3D(){
  if(!threeReady||!threeVehicleGroup)return;
- const T=window.THREE;threeVehicleGroup.clear();
+ const T=window.THREE;threeVehicleGroup.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});threeVehicleGroup.clear();
  function vehicle(x,z,bus=false,rotation=0){
   const group=new T.Group(),mat=new T.MeshStandardMaterial({color:bus?0xe5a84e:0x64b8e8,roughness:.65});
   const body=new T.Mesh(new T.BoxGeometry(bus?1.05:.72,.42,bus?2.0:1.25),mat);body.position.y=.36;group.add(body);
@@ -83,7 +84,7 @@ function renderTraffic3D(){
 }
 function switchTrafficView(mode){
  const canvas=$("trafficSimCanvas"),stage=$("traffic3dStage");
- if(mode==="3d"){canvas.style.display="none";stage.style.display="block";initTraffic3D().then(()=>renderTraffic3D());}
+ if(mode==="3d"){canvas.style.display="none";stage.style.display="block";initTraffic3D().then(()=>{renderTraffic3D();startTraffic3DLoop();});}
  else{stage.style.display="none";canvas.style.display="block";canvas.classList.toggle("sim-3d",false);drawTraffic();}
 }
 
@@ -134,7 +135,7 @@ function tickTraffic(dt){
 function trafficLoop(now){if(!traffic.running)return;if(!traffic.last)traffic.last=now;const dt=Math.min((now-traffic.last)/1000,.15);traffic.last=now;traffic.acc+=dt;while(traffic.acc>=.25){tickTraffic(.25);traffic.acc-=.25;}requestAnimationFrame(trafficLoop);}
 $("trafficStart").addEventListener("click",()=>{if(!traffic.running){traffic.running=true;traffic.last=0;$("trafficStart").textContent=words[lang].pause;requestAnimationFrame(trafficLoop);}else{traffic.running=false;$("trafficStart").textContent=words[lang].start;}});
 $("trafficReset").addEventListener("click",()=>{traffic.running=false;$("trafficStart").textContent=words[lang].start;resetTraffic();});
-["trafficDensity","trafficLanes","trafficSpeed","trafficGreen","trafficRed","trafficClosed","trafficMode"].forEach(id=>$(id).addEventListener("input",drawTraffic));
+["trafficDensity","trafficLanes","trafficSpeed","trafficGreen","trafficRed","trafficClosed","trafficMode"].forEach(id=>$(id).addEventListener("input",()=>{drawTraffic();if(threeReady&&$("trafficView").value==="3d")renderTraffic3D();}));
  $("trafficView").addEventListener("change",e=>switchTrafficView(e.target.value));
 resetTraffic();
 
