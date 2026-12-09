@@ -4,7 +4,7 @@ const canvas=document.getElementById("traffic3d");
 const stage=document.getElementById("traffic3dStage");
 const errorBox=document.getElementById("traffic3dError");
 if(!canvas||!stage)return;
-function showError(message){if(errorBox){errorBox.hidden=false;errorBox.textContent=message;}}
+function showError(message){const loading=document.getElementById("traffic3dLoading");if(loading)loading.hidden=true;if(errorBox){errorBox.hidden=false;errorBox.textContent=message;}}
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
 import(THREE_URL).then(THREE=>boot(THREE)).catch(()=>{
  showError("Не удалось загрузить 3D-сцену. Проверь подключение к интернету и обнови страницу. Расчётная часть симулятора останется доступна.");
@@ -24,6 +24,7 @@ function boot(THREE){
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  const loading=document.getElementById("traffic3dLoading");if(loading)loading.hidden=true;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.18;
